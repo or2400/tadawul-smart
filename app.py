@@ -67,7 +67,7 @@ def get_ticker_tape():
     return "".join(parts) if parts else "جاري تحميل أسعار السوق المباشرة..."
 
 def get_bg_base64():
-    for fn in ["IMG_0365.jpeg", "bg.png", "bg.jpg"]:
+    for fn in ["IMG_0370.jpeg", "bg.png", "bg.jpg"]:
         if os.path.exists(fn):
             with open(fn, "rb") as f:
                 return f"data:image/jpeg;base64,{base64.b64encode(f.read()).decode()}"
