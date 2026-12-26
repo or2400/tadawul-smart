@@ -19,9 +19,6 @@ header[data-testid="stHeader"] { display: none; }
 div[data-testid="stForm"] { border: none !important; padding: 0 !important; margin: 0 !important; }
 div[data-testid="stTextInput"] input { background-color: #1c222d !important; color: #fff !important; border: 1px solid #3a4252 !important; border-radius: 0 6px 6px 0 !important; height: 28px !important; min-height: 28px !important; padding: 0 10px !important; font-size: 12px !important; }
 div[data-testid="stFormSubmitButton"] button { background-color: #262e3d !important; color: #fff !important; border: 1px solid #3a4252 !important; border-right: none !important; border-radius: 6px 0 0 6px !important; height: 28px !important; min-height: 28px !important; padding: 0 12px !important; font-size: 12px !important; font-weight: 600 !important; }
-.voice-wrap { display: flex; justify-content: flex-end; align-items: center; height: 28px; }
-div[data-testid="stCheckbox"] { background-color: #1c222d; border: 1px solid #3a4252; border-radius: 6px; height: 28px; padding: 0 10px; display: flex; align-items: center; }
-div[data-testid="stCheckbox"] label { font-size: 12px !important; color: #e8eaed !important; margin: 0 !important; white-space: nowrap !important; }
 .pressure-wrap { margin: 4px 0 6px 0; }
 .pressure-labels { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; margin-bottom: 2px; }
 .pressure-bar { display: flex; width: 100%; height: 5px; border-radius: 3px; overflow: hidden; background: #1e222d; }
@@ -29,7 +26,7 @@ div[data-testid="stCheckbox"] label { font-size: 12px !important; color: #e8eaed
 @keyframes pulseAlert { 0%, 100% { border-color: #ff1744; } 50% { border-color: #ffd600; } }
 .alert-slim { animation: pulseAlert 1s infinite; border: 1px solid #ffd600; padding: 3px 8px; border-radius: 5px; background: rgba(255, 214, 0, 0.08); text-align: center; font-weight: 600; color: #ffd600; margin-bottom: 5px; font-size: 11px; }
 .empty-box { border: 1px dashed #2c313c; border-radius: 10px; padding: 35px 15px; text-align: center; color: #8b949e; margin-top: 12px; font-size: 14px; }
-div[data-testid="stButton"] button { padding: 0 6px !important; height: 26px !important; min-height: 26px !important; font-size: 12px !important; border-radius: 5px !important; background-color: #1c222d; border: 1px solid #2d3545; color: #e8eaed; }
+div[data-testid="stButton"] button { padding: 0 8px !important; height: 28px !important; min-height: 28px !important; font-size: 12px !important; border-radius: 6px !important; background-color: #1c222d; border: 1px solid #3a4252; color: #e8eaed; }
 </style>""", unsafe_allow_html=True)
 
 def get_market_status():
@@ -41,7 +38,15 @@ def get_market_status():
     return "st-closed", "مغلق"
 
 def speak_alert(text):
-    components.html(f"<script>var m=new SpeechSynthesisUtterance('{text}');m.lang='ar-SA';window.speechSynthesis.speak(m);</script>", height=0)
+    js = f"""<script>
+    window.speechSynthesis.cancel();
+    var m = new SpeechSynthesisUtterance('{text}');
+    var voices = window.speechSynthesis.getVoices();
+    var ar = voices.find(v => v.lang.includes('ar'));
+    if (ar) {{ m.voice = ar; m.lang = ar.lang; }} else {{ m.lang = 'ar-SA'; }}
+    window.speechSynthesis.speak(m);
+    </script>"""
+    components.html(js, height=0)
 
 def render_chart(df, latest_buy, cid, res, sup, rsi_v, is_exp=False):
     candles, markers = [], []
@@ -52,29 +57,52 @@ def render_chart(df, latest_buy, cid, res, sup, rsi_v, is_exp=False):
         elif row['Sell_Signal']: markers.append({"time": ts, "position": "aboveBar", "color": "#ff1744", "shape": "arrowDown", "text": "خروج"})
     if latest_buy and candles: markers.append({"time": candles[-1]["time"], "position": "belowBar", "color": "#ffd600", "shape": "circle", "text": "دخول"})
     h = 450 if is_exp else 275
-    lib = "https://jsdelivr.net" + "/npm/lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"
+    cdn = "https://cdn." + "jsdelivr.net/npm/lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"
     html = f"""<div id="c_{cid}" style="width:100%;height:{h}px;border-radius:6px;overflow:hidden;"></div>
     <div style="display:flex;justify-content:space-around;background:#12161f;border:1px solid #222733;border-radius:5px;padding:4px 8px;margin-top:5px;font-size:11px;color:#9aa0a6;font-family:sans-serif;direction:rtl;">
     <span>الهدف: <b style="color:#fff;">{res:.2f}</b></span><span>|</span><span>وقف الخسارة: <b style="color:#fff;">{sup:.2f}</b></span><span>|</span><span>RSI: <b style="color:#fff;">{rsi_v:.1f}</b></span></div>
-    <script src="{lib}"></script>
-    <script>const el=document.getElementById('c_{cid}');const chart=LightweightCharts.createChart(el,{{layout:{{background:{{type:'solid',color:'#0f131a'}},textColor:'#8b949e',fontSize:11}},grid:{{vertLines:{{color:'#181d27'}},horzLines:{{color:'#181d27'}}}},timeScale:{{borderColor:'#252b36',timeVisible:true,secondsVisible:false}},rightPriceScale:{{borderColor:'#252b36'}},handleScroll:{{mouseWheel:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:true}},handleScale:{{axisPressedMouseMove:true,mouseWheel:true,pinch:true}}}});const s=chart.addCandlestickSeries({{upColor:'#00c853',downColor:'#ff1744',borderDownColor:'#ff1744',borderUpColor:'#00c853',wickDownColor:'#ff1744',wickUpColor:'#00c853'}});s.setData({json.dumps(candles)});s.setMarkers({json.dumps(markers)});chart.timeScale().fitContent();new ResizeObserver(e=>{{if(e.length)chart.applyOptions({{height:e[0].contentRect.height,width:e[0].contentRect.width}});}}).observe(el);</script>"""
+    <script src="{cdn}"></script>
+    <script>
+    function initChart() {{
+        if (typeof LightweightCharts === 'undefined') {{ setTimeout(initChart, 200); return; }}
+        const el = document.getElementById('c_{cid}');
+        const chart = LightweightCharts.createChart(el, {{
+            layout: {{ background: {{ type: 'solid', color: '#0f131a' }}, textColor: '#8b949e', fontSize: 11 }},
+            grid: {{ vertLines: {{ color: '#181d27' }}, horzLines: {{ color: '#181d27' }} }},
+            timeScale: {{ borderColor: '#252b36', timeVisible: true, secondsVisible: false }},
+            rightPriceScale: {{ borderColor: '#252b36' }},
+            handleScroll: {{ mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true }},
+            handleScale: {{ axisPressedMouseMove: true, mouseWheel: true, pinch: true }}
+        }});
+        const s = chart.addCandlestickSeries({{ upColor: '#00c853', downColor: '#ff1744', borderDownColor: '#ff1744', borderUpColor: '#00c853', wickDownColor: '#ff1744', wickUpColor: '#00c853' }});
+        s.setData({json.dumps(candles)});
+        s.setMarkers({json.dumps(markers)});
+        chart.timeScale().fitContent();
+        new ResizeObserver(e => {{ if(e.length) chart.applyOptions({{ height: e[0].contentRect.height, width: e[0].contentRect.width }}); }}).observe(el);
+    }}
+    initChart();
+    </script>"""
     components.html(html, height=h + 36)
 if 'stocks' not in st.session_state: st.session_state.stocks = []
 if 'expanded_stock' not in st.session_state: st.session_state.expanded_stock = None
+if 'voice_on' not in st.session_state: st.session_state.voice_on = True
 
 st_class, st_word = get_market_status()
 st.markdown(f'<div class="top-header"><div class="app-title">المساعد الذكي للتداول والتحليل الفني</div><div class="market-text {st_class}">{st_word}</div></div>', unsafe_allow_html=True)
 
-col_search, col_spacer, col_voice = st.columns([2.5, 4.0, 1.5])
+col_search, col_spacer, col_voice = st.columns([2.6, 5.2, 1.4])
 with col_search:
     with st.form("add_stock_form", clear_on_submit=True):
         s_in, s_btn = st.columns([1.8, 1], gap="small")
         new_symbol = s_in.text_input("رمز", placeholder="رمز التداول", max_chars=15, label_visibility="collapsed")
         submitted = s_btn.form_submit_button("Search", use_container_width=True)
 with col_voice:
-    st.markdown('<div class="voice-wrap">', unsafe_allow_html=True)
-    voice_enabled = st.checkbox("تنبيه صوتي", value=True)
-    st.markdown('</div>', unsafe_allow_html=True)
+    v_label = "تنبيه صوتي: مفعل" if st.session_state.voice_on else "تنبيه صوتي: صامت"
+    if st.button(v_label, use_container_width=True):
+        st.session_state.voice_on = not st.session_state.voice_on
+        if st.session_state.voice_on:
+            speak_alert("تم تفعيل التنبيه الصوتي")
+        st.rerun()
 
 if submitted and new_symbol:
     code = new_symbol.strip().upper().replace(".SR", "")
@@ -128,10 +156,12 @@ else:
                     st.markdown(f'<div class="pressure-wrap"><div class="pressure-labels"><span style="color:#00c853;">شراء {buy_p}%</span><span style="color:#ff1744;">بيع {100-buy_p}%</span></div><div class="pressure-bar"><div class="buy-fill" style="width:{buy_p}%;"></div><div class="sell-fill" style="width:{100-buy_p}%;"></div></div></div>', unsafe_allow_html=True)
                     if latest_buy:
                         st.markdown('<div class="alert-slim">إشارة دخول صاعدة مؤكدة</div>', unsafe_allow_html=True)
-                        if voice_enabled and st_class != "st-wait": speak_alert(f"تنبيه دخول صاعد على {symbol}")
+                        if st.session_state.voice_on and st_class != "st-wait": speak_alert(f"تنبيه دخول صاعد على {symbol}")
                     elif latest_sell:
                         st.markdown('<div class="alert-slim" style="border-color:#ff1744;color:#ff6b6b;">تحذير خروج / جني أرباح</div>', unsafe_allow_html=True)
-                        if voice_enabled and st_class != "st-wait": speak_alert(f"تحذير خروج على {symbol}")
+                        if st.session_state.voice_on and st_class != "st-wait": speak_alert(f"تحذير خروج على {symbol}")
                     render_chart(df, latest_buy, symbol, df['High'].iloc[-20:].max(), df['Low'].iloc[-20:].min(), df['RSI'].iloc[-1], is_exp=is_full)
                 except Exception as e:
                     st.write("خطأ:", e)
+
+
