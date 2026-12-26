@@ -44,7 +44,7 @@ def get_market_status():
 def speak_alert(text):
     components.html(f"<script>var m=new SpeechSynthesisUtterance('{text}');m.lang='ar-SA';window.speechSynthesis.speak(m);</script>", height=0)
 
-def render_chart(df, latest_buy, cid, res, sup, rsi_v, is_exp=False):
+def def render_chart(df, latest_buy, cid, res, sup, rsi_v, is_exp=False):
     candles, markers = [], []
     for idx, row in df.iloc[-(110 if is_exp else 60):].iterrows():
         ts = int(idx.timestamp())
@@ -53,10 +53,11 @@ def render_chart(df, latest_buy, cid, res, sup, rsi_v, is_exp=False):
         elif row['Sell_Signal']: markers.append({"time": ts, "position": "aboveBar", "color": "#ff1744", "shape": "arrowDown", "text": "خروج"})
     if latest_buy and candles: markers.append({"time": candles[-1]["time"], "position": "belowBar", "color": "#ffd600", "shape": "circle", "text": "دخول"})
     h = 450 if is_exp else 275
+    lib = "https://jsdelivr.net" + "/npm/lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"
     html = f"""<div id="c_{cid}" style="width:100%;height:{h}px;border-radius:6px;overflow:hidden;"></div>
     <div style="display:flex;justify-content:space-around;background:#12161f;border:1px solid #222733;border-radius:5px;padding:4px 8px;margin-top:5px;font-size:11px;color:#9aa0a6;font-family:sans-serif;direction:rtl;">
     <span>الهدف: <b style="color:#fff;">{res:.2f}</b></span><span>|</span><span>وقف الخسارة: <b style="color:#fff;">{sup:.2f}</b></span><span>|</span><span>RSI: <b style="color:#fff;">{rsi_v:.1f}</b></span></div>
-    <script src="https://jsdelivr.net"></script>
+    <script src="{lib}"></script>
     <script>const el=document.getElementById('c_{cid}');const chart=LightweightCharts.createChart(el,{{layout:{{background:{{type:'solid',color:'#0f131a'}},textColor:'#8b949e',fontSize:11}},grid:{{vertLines:{{color:'#181d27'}},horzLines:{{color:'#181d27'}}}},timeScale:{{borderColor:'#252b36',timeVisible:true,secondsVisible:false}},rightPriceScale:{{borderColor:'#252b36'}},handleScroll:{{mouseWheel:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:true}},handleScale:{{axisPressedMouseMove:true,mouseWheel:true,pinch:true}}}});const s=chart.addCandlestickSeries({{upColor:'#00c853',downColor:'#ff1744',borderDownColor:'#ff1744',borderUpColor:'#00c853',wickDownColor:'#ff1744',wickUpColor:'#00c853'}});s.setData({json.dumps(candles)});s.setMarkers({json.dumps(markers)});chart.timeScale().fitContent();new ResizeObserver(e=>{{if(e.length)chart.applyOptions({{height:e[0].contentRect.height,width:e[0].contentRect.width}});}}).observe(el);</script>"""
     components.html(html, height=h + 36)
 if 'stocks' not in st.session_state: st.session_state.stocks = []
