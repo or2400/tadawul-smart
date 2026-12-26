@@ -13,7 +13,7 @@ st.set_page_config(page_title="المساعد الذكي للتداول والت
 st.markdown("""<style>
 header[data-testid="stHeader"] { display: none; }
 .stApp { background-color: #0b0e14; color: #e8eaed; direction: rtl; text-align: right; }
-.block-container { padding-top: 0.6rem !important; padding-bottom: 0.6rem !important; max-width: 98% !important; }
+.block-container { padding-top: 0.6rem !important; padding-bottom: 0.2rem !important; padding-left: 0.8rem !important; padding-right: 0.8rem !important; max-width: 100% !important; }
 .top-header { display: flex; justify-content: space-between; align-items: center; padding: 2px 4px 6px 4px; border-bottom: 1px solid #1c222d; margin-bottom: 6px; }
 .app-title { font-size: clamp(14px, 1.8vw, 17px); font-weight: 700; color: #f1f3f4; margin: 0; }
 .market-text { font-size: clamp(12px, 1.4vw, 14px); font-weight: 700; }
@@ -30,9 +30,9 @@ div[data-testid="stFormSubmitButton"] button { background-color: #262e3d !import
 .alert-slim { animation: pulseAlert 1s infinite; border: 1px solid #ffd600; padding: 3px 8px; border-radius: 5px; background: rgba(255, 214, 0, 0.08); text-align: center; font-weight: 600; color: #ffd600; margin-bottom: 5px; font-size: 11px; }
 div[data-testid="stButton"] button { padding: 0 8px !important; height: 28px !important; min-height: 28px !important; font-size: 11px !important; border-radius: 6px !important; background-color: #1c222d; border: 1px solid #3a4252; color: #e8eaed; white-space: nowrap !important; }
 @keyframes tickerMove { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
-.hero-wrap { position: relative; width: 100%; height: clamp(320px, 68vh, 520px); border-radius: 12px; overflow: hidden; border: 1px solid #2a3140; margin-top: 8px; background-size: cover; background-position: center; display: flex; flex-direction: column; justify-content: space-between; padding: 16px; }
-.glass-top-left { align-self: flex-end; width: clamp(160px, 24%, 250px); height: 34%; background: rgba(15, 19, 26, 0.55); backdrop-filter: blur(8px); border: 1px solid rgba(255, 214, 0, 0.25); border-radius: 10px; padding: 10px; color: #8b949e; font-size: 11px; display: flex; align-items: center; justify-content: center; }
-.glass-center { align-self: center; width: clamp(280px, 65%, 640px); background: rgba(11, 14, 20, 0.72); backdrop-filter: blur(10px); border: 1px solid rgba(255, 214, 0, 0.45); border-radius: 12px; padding: 18px 24px; text-align: center; box-shadow: 0 8px 32px rgba(0,0,0,0.6); }
+.hero-wrap { position: relative; width: 100%; height: calc(100vh - 90px); min-height: 360px; border-radius: 10px; overflow: hidden; border: 1px solid #2a3140; margin-top: 4px; background-size: 100% 100%; background-repeat: no-repeat; background-position: center; display: flex; flex-direction: column; justify-content: space-between; padding: 18px; }
+.glass-top-left { align-self: flex-end; width: clamp(180px, 24%, 270px); height: 32%; background: rgba(15, 19, 26, 0.55); backdrop-filter: blur(8px); border: 1px solid rgba(255, 214, 0, 0.25); border-radius: 10px; padding: 10px; color: #8b949e; font-size: 11px; display: flex; align-items: center; justify-content: center; }
+.glass-center { align-self: center; width: clamp(280px, 60%, 640px); background: rgba(11, 14, 20, 0.72); backdrop-filter: blur(10px); border: 1px solid rgba(255, 214, 0, 0.45); border-radius: 12px; padding: 18px 24px; text-align: center; box-shadow: 0 8px 32px rgba(0,0,0,0.6); }
 .glass-center h3 { margin: 0 0 6px 0; font-size: clamp(15px, 2vw, 20px); color: #ffd600; font-weight: 700; }
 .glass-center p { margin: 0; font-size: clamp(12px, 1.4vw, 14px); color: #e8eaed; }
 .glass-ticker { width: 100%; background: rgba(11, 14, 20, 0.85); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 8px; padding: 7px 12px; overflow: hidden; white-space: nowrap; }
@@ -98,7 +98,6 @@ def render_chart(df, latest_buy, cid, res, sup, rsi_v, is_exp=False):
     <script src="{cdn}"></script>
     <script>function initChart(){{if(typeof LightweightCharts==='undefined'){{setTimeout(initChart,200);return;}}const el=document.getElementById('c_{cid}');const chart=LightweightCharts.createChart(el,{{layout:{{background:{{type:'solid',color:'#0f131a'}},textColor:'#8b949e',fontSize:11}},grid:{{vertLines:{{color:'#181d27'}},horzLines:{{color:'#181d27'}}}},timeScale:{{borderColor:'#252b36',timeVisible:true,secondsVisible:false}},rightPriceScale:{{borderColor:'#252b36'}},handleScroll:{{mouseWheel:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:true}},handleScale:{{axisPressedMouseMove:true,mouseWheel:true,pinch:true}}}});const s=chart.addCandlestickSeries({{upColor:'#00c853',downColor:'#ff1744',borderDownColor:'#ff1744',borderUpColor:'#00c853',wickDownColor:'#ff1744',wickUpColor:'#00c853'}});s.setData({json.dumps(candles)});s.setMarkers({json.dumps(markers)});const l9=chart.addLineSeries({{color:'#00e5ff',lineWidth:1.5,priceLineVisible:false}});l9.setData({json.dumps(ema9_data)});const l21=chart.addLineSeries({{color:'#ff9100',lineWidth:1.5,priceLineVisible:false}});l21.setData({json.dumps(ema21_data)});chart.timeScale().fitContent();new ResizeObserver(e=>{{if(e.length)chart.applyOptions({{height:e[0].contentRect.height,width:e[0].contentRect.width}});}}).observe(el);}}initChart();</script>"""
     components.html(html, height=h + 36)
-
 if 'stocks' not in st.session_state: st.session_state.stocks = []
 if 'expanded_stock' not in st.session_state: st.session_state.expanded_stock = None
 if 'voice_on' not in st.session_state: st.session_state.voice_on = True
@@ -130,7 +129,7 @@ if submitted and new_symbol:
 
 if not st.session_state.stocks:
     bg_uri = get_bg_base64()
-    bg_style = f"background-image: linear-gradient(rgba(11,14,20,0.25), rgba(11,14,20,0.45)), url('{bg_uri}');" if bg_uri else "background-color: #12161f;"
+    bg_style = f"background-image: linear-gradient(rgba(11,14,20,0.22), rgba(11,14,20,0.42)), url('{bg_uri}');" if bg_uri else "background-color: #12161f;"
     ticker_html = get_ticker_tape()
     st.markdown(f"""
     <div class="hero-wrap" style="{bg_style}">
@@ -196,4 +195,5 @@ else:
                     render_chart(df, latest_buy, symbol, df['High'].iloc[-20:].max(), df['Low'].iloc[-20:].min(), df['RSI'].iloc[-1], is_exp=is_full)
                 except Exception as e:
                     st.write("خطأ:", e)
+
 
