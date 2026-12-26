@@ -3,8 +3,8 @@ import yfinance as yf
 import pandas as pd
 from datetime import datetime
 import pytz
-import json
 import streamlit.components.v1 as components
+from chart_helper import render_tv_chart
 
 st.set_page_config(page_title="المساعد الذكي للتداول", layout="wide", initial_sidebar_state="collapsed")
 
@@ -23,78 +23,24 @@ st.markdown("""
         50% { box-shadow: 0 0 22px #ffd600; border-color: #ffd600; }
         100% { box-shadow: 0 0 8px #ff1744; border-color: #ff1744; }
     }
-    .flashing-entry {
-        animation: pulseAlert 1s infinite;
-        border: 2px solid #ffd600;
-        padding: 8px;
-        border-radius: 8px;
-        background: rgba(255, 214, 0, 0.12);
-        text-align: center;
-        font-weight: bold;
-        color: #ffd600;
-        margin-bottom: 8px;
-        font-size: 14px;
-    }
-    .empty-box {
-        border: 2px dashed #2c313c;
-        border-radius: 15px;
-        padding: 50px 20px;
-        text-align: center;
-        color: #8b949e;
-        margin-top: 20px;
-    }
+    .flashing-entry { animation: pulseAlert 1s infinite; border: 2px solid #ffd600; padding: 8px; border-radius: 8px; background: rgba(255, 214, 0, 0.12); text-align: center; font-weight: bold; color: #ffd600; margin-bottom: 8px; font-size: 14px; }
+    .empty-box { border: 2px dashed #2c313c; border-radius: 15px; padding: 50px 20px; text-align: center; color: #8b949e; margin-top: 20px; }
 </style>
 """, unsafe_allow_html=True)
 
 def get_market_status():
-    riyadh_tz = pytz.timezone('Asia/Riyadh')
-    now = datetime.now(riyadh_tz)
-    weekday = now.weekday()
-    current_minutes = now.hour * 60 + now.minute
-    if weekday in (4, 5):
+    now = datetime.now(pytz.timezone('Asia/Riyadh'))
+    mins = now.hour * 60 + now.minute
+    if now.weekday() in (4, 5):
         return "closed", "حالة السوق :- 🔴 مغلق (عطلة نهاية الأسبوع)"
-    if 600 <= current_minutes < 615:
+    if 600 <= mins < 615:
         return "wait", "حالة السوق :- 🟡 مفتوح (فترة مراقبة الافتتاح أول 15 دقيقة)"
-    elif 615 <= current_minutes <= 900:
+    elif 615 <= mins <= 900:
         return "open", "حالة السوق :- 🟢 مفتوح (وقت التداول النشط)"
-    else:
-        return "closed", "حالة السوق :- 🔴 مغلق (ساعات التداول 10:00 ص - 3:00 م)"
+    return "closed", "حالة السوق :- 🔴 مغلق (ساعات التداول 10:00 ص - 3:00 م)"
 
 def speak_alert(text):
-    js_code = f"<script>var msg = new SpeechSynthesisUtterance('{text}'); msg.lang = 'ar-SA'; window.speechSynthesis.speak(msg);</script>"
-    components.html(js_code, height=0)
-
-def render_tv_chart(df, latest_buy, chart_id):
-    candles, markers = [], []
-    for idx, row in df.iloc[-60:].iterrows():
-        ts = int(idx.timestamp())
-        candles.append({"time": ts, "open": round(float(row['Open']), 3), "high": round(float(row['High']), 3), "low": round(float(row['Low']), 3), "close": round(float(row['Close']), 3)})
-        if row['Buy_Signal']:
-            markers.append({"time": ts, "position": "belowBar", "color": "#00c853", "shape": "arrowUp", "text": "دخول"})
-        elif row['Sell_Signal']:
-            markers.append({"time": ts, "position": "aboveBar", "color": "#ff1744", "shape": "arrowDown", "text": "خروج"})
-    if latest_buy and candles:
-        markers.append({"time": candles[-1]["time"], "position": "belowBar", "color": "#ffd600", "shape": "circle", "text": "⚡ إشارة"})
-    html = f"""
-    <div id="c_{chart_id}" style="width:100%;height:310px;border-radius:8px;overflow:hidden;"></div>
-    <script src="https://unpkg.com"></script>
-    <script>
-        const el = document.getElementById('c_{chart_id}');
-        const chart = LightweightCharts.createChart(el, {{
-            layout: {{ background: {{ type: 'solid', color: '#0f131a' }}, textColor: '#d1d4dc' }},
-            grid: {{ vertLines: {{ color: '#1e222d' }}, horzLines: {{ color: '#1e222d' }} }},
-            timeScale: {{ borderColor: '#2B2B43', timeVisible: true, secondsVisible: false }},
-            handleScroll: {{ mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true }},
-            handleScale: {{ axisPressedMouseMove: true, mouseWheel: true, pinch: true }}
-        }});
-        const series = chart.addCandlestickSeries({{ upColor: '#00c853', downColor: '#ff1744', borderDownColor: '#ff1744', borderUpColor: '#00c853', wickDownColor: '#ff1744', wickUpColor: '#00c853' }});
-        series.setData({json.dumps(candles)});
-        series.setMarkers({json.dumps(markers)});
-        chart.timeScale().fitContent();
-        new ResizeObserver(e => {{ if(e.length) chart.applyOptions({{ height: e[0].contentRect.height, width: e[0].contentRect.width }}); }}).observe(el);
-    </script>
-    """
-    components.html(html, height=315)
+    components.html(f"<script>var m=new SpeechSynthesisUtterance('{text}');m.lang='ar-SA';window.speechSynthesis.speak(m);</script>", height=0)
 
 if 'stocks' not in st.session_state:
     st.session_state.stocks = []
@@ -104,13 +50,10 @@ status_type, status_msg = get_market_status()
 st.markdown(f'<div class="status-bar market-{status_type}">{status_msg}</div>', unsafe_allow_html=True)
 
 with st.form("add_stock_form", clear_on_submit=True):
-    col_input, col_btn, col_voice = st.columns([2, 1, 1])
-    with col_input:
-        new_symbol = st.text_input("أدخل رمز الشركة", placeholder="أدخل رمز الشركة", label_visibility="collapsed")
-    with col_btn:
-        submitted = st.form_submit_button("➕ إضافة شركة", use_container_width=True)
-    with col_voice:
-        voice_enabled = st.checkbox("🔊 صوت التنبيه", value=True)
+    c_in, c_btn, c_v = st.columns([2, 1, 1])
+    new_symbol = c_in.text_input("رمز", placeholder="أدخل رمز الشركة", label_visibility="collapsed")
+    submitted = c_btn.form_submit_button("➕ إضافة شركة", use_container_width=True)
+    voice_enabled = c_v.checkbox("🔊 صوت التنبيه", value=True)
 
 if submitted and new_symbol:
     code = new_symbol.strip().upper().replace(".SR", "")
@@ -121,7 +64,7 @@ if submitted and new_symbol:
         else:
             st.warning("⚠️ الحد الأقصى 5 شركات! أغلق نافذة لإضافة غيرها.")
     else:
-        st.info("هذه الشركة مفتوحة بالفعل في النوافذ بالأسفل.")
+        st.info("هذه الشركة مفتوحة بالفعل بالأسفل.")
 
 st.divider()
 
@@ -130,49 +73,48 @@ if not st.session_state.stocks:
 else:
     cols = st.columns(2) if len(st.session_state.stocks) > 1 else [st.container()]
     for idx, symbol in enumerate(st.session_state.stocks):
-        target_col = cols[idx % 2] if len(st.session_state.stocks) > 1 else cols[0]
-        with target_col:
+        with (cols[idx % 2] if len(st.session_state.stocks) > 1 else cols[0]):
             with st.container(border=True):
-                ticker_symbol = f"{symbol}.SR" if symbol.isdigit() else symbol
                 try:
-                    df = yf.Ticker(ticker_symbol).history(period="5d", interval="15m")
+                    df = yf.Ticker(f"{symbol}.SR" if symbol.isdigit() else symbol).history(period="5d", interval="15m")
                     if df.empty or len(df) < 15:
                         h1, h2 = st.columns([4, 1])
-                        h1.error(f"رمز غير صحيح أو لا توجد بيانات: {symbol}")
-                        if h2.button("✖", key=f"del_err_{symbol}"):
+                        h1.error(f"رمز غير صحيح: {symbol}")
+                        if h2.button("✖", key=f"err_{symbol}"):
                             st.session_state.stocks.remove(symbol)
                             st.rerun()
                         continue
                     df['EMA9'] = df['Close'].ewm(span=9, adjust=False).mean()
                     df['EMA21'] = df['Close'].ewm(span=21, adjust=False).mean()
                     delta = df['Close'].diff()
-                    gain = (delta.where(delta > 0, 0)).rolling(window=14).mean()
-                    loss = (-delta.where(delta < 0, 0)).rolling(window=14).mean()
+                    gain = delta.where(delta > 0, 0).rolling(14).mean()
+                    loss = (-delta.where(delta < 0, 0)).rolling(14).mean()
                     df['RSI'] = 100 - (100 / (1 + (gain / loss)))
-                    last_close, prev_close = df['Close'].iloc[-1], df['Close'].iloc[-2]
-                    change = last_close - prev_close
-                    pct_change = (change / prev_close) * 100
-                    buy_pressure = int(min(max(df['RSI'].iloc[-1], 15), 85))
-                    sell_pressure = 100 - buy_pressure
+                    last_c, prev_c = df['Close'].iloc[-1], df['Close'].iloc[-2]
+                    pct = ((last_c - prev_c) / prev_c) * 100
+                    buy_p = int(min(max(df['RSI'].iloc[-1], 15), 85))
                     df['Buy_Signal'] = (df['EMA9'] > df['EMA21']) & (df['EMA9'].shift(1) <= df['EMA21'].shift(1))
                     df['Sell_Signal'] = (df['EMA9'] < df['EMA21']) & (df['EMA9'].shift(1) >= df['EMA21'].shift(1))
                     latest_buy = df['Buy_Signal'].iloc[-1] or (df['EMA9'].iloc[-1] > df['EMA21'].iloc[-1] and df['RSI'].iloc[-1] < 45)
                     latest_sell = df['Sell_Signal'].iloc[-1] or (df['RSI'].iloc[-1] > 75)
-                    currency = "ريال" if symbol.isdigit() else "$"
-                    w_title, w_price, w_close = st.columns([2, 2, 1])
-                    with w_title:
-                        st.markdown(f"<h4 style='margin:0;'>📌 {symbol}</h4>", unsafe_allow_html=True)
-                    with w_price:
-                        color = "#00c853" if change >= 0 else "#ff1744"
-                        st.markdown(f"<h4 style='color:{color}; margin:0;'>{last_close:.2f} {currency} ({pct_change:+.2f}%)</h4>", unsafe_allow_html=True)
-                    with w_close:
-                        if st.button("✖", key=f"close_{symbol}", use_container_width=True):
-                            st.session_state.stocks.remove(symbol)
-                            st.rerun()
-                    st.markdown(f'<div class="pressure-container"><div class="buy-bar" style="width: {buy_pressure}%;">شراء {buy_pressure}%</div><div class="sell-bar" style="width: {sell_pressure}%;">بيع {sell_pressure}%</div></div>', unsafe_allow_html=True)
+                    curr = "ريال" if symbol.isdigit() else "$"
+                    w1, w2, w3 = st.columns([2, 2, 1])
+                    w1.markdown(f"<h4 style='margin:0;'>📌 {symbol}</h4>", unsafe_allow_html=True)
+                    w2.markdown(f"<h4 style='color:{'#00c853' if last_c>=prev_c else '#ff1744'};margin:0;'>{last_c:.2f} {curr} ({pct:+.2f}%)</h4>", unsafe_allow_html=True)
+                    if w3.button("✖", key=f"cls_{symbol}", use_container_width=True):
+                        st.session_state.stocks.remove(symbol)
+                        st.rerun()
+                    st.markdown(f'<div class="pressure-container"><div class="buy-bar" style="width:{buy_p}%;">شراء {buy_p}%</div><div class="sell-bar" style="width:{100-buy_p}%;">بيع {100-buy_p}%</div></div>', unsafe_allow_html=True)
                     if latest_buy:
                         st.markdown('<div class="flashing-entry">🚨 إشارة دخول صاعدة مؤكدة - وميض تنبيه!</div>', unsafe_allow_html=True)
-                        if voice_enabled and status_type != "wait":
-                            speak_alert(f"تنبيه فرصة دخول صاعدة على السهم {symbol}")
+                        if voice_enabled and status_type != "wait": speak_alert(f"تنبيه دخول صاعد على {symbol}")
                     elif latest_sell:
                         st.error("⚠️ تحذير خروج / جني أرباح")
+                        if voice_enabled and status_type != "wait": speak_alert(f"تحذير خروج على {symbol}")
+                    render_tv_chart(df, latest_buy, symbol)
+                    m1, m2, m3 = st.columns(3)
+                    m1.metric("الهدف", f"{df['High'].iloc[-20:].max():.2f}")
+                    m2.metric("وقف الخسارة", f"{df['Low'].iloc[-20:].min():.2f}")
+                    m3.metric("RSI", f"{df['RSI'].iloc[-1]:.1f}")
+                except Exception as e:
+                    st.error(f"خطأ: {e}")
