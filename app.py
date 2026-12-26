@@ -6,54 +6,105 @@ import pytz
 import streamlit.components.v1 as components
 from chart_helper import render_tv_chart
 
-st.set_page_config(page_title="المساعد الذكي للتداول", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="المساعد الذكي للتداول والتحليل الفني", layout="wide", initial_sidebar_state="collapsed")
 
 st.markdown("""
 <style>
-    .stApp { background-color: #0b0e14; color: #ffffff; direction: rtl; text-align: right; }
-    .status-bar { padding: 14px; border-radius: 10px; font-weight: bold; text-align: center; margin-bottom: 15px; font-size: 18px; }
-    .market-open { background-color: #133929; color: #2ecc71; border: 1px solid #2ecc71; }
-    .market-wait { background-color: #3d3115; color: #f1c40f; border: 1px solid #f1c40f; }
-    .market-closed { background-color: #3b181a; color: #e74c3c; border: 1px solid #e74c3c; }
-    .pressure-container { display: flex; width: 100%; height: 26px; border-radius: 6px; overflow: hidden; margin: 8px 0; font-weight: bold; font-size: 13px; }
-    .buy-bar { background-color: #00c853; color: #000; display: flex; align-items: center; justify-content: center; }
-    .sell-bar { background-color: #ff1744; color: #fff; display: flex; align-items: center; justify-content: center; }
-    @keyframes pulseAlert {
-        0% { box-shadow: 0 0 8px #ff1744; border-color: #ff1744; }
-        50% { box-shadow: 0 0 22px #ffd600; border-color: #ffd600; }
-        100% { box-shadow: 0 0 8px #ff1744; border-color: #ff1744; }
+    header[data-testid="stHeader"] { display: none; }
+    .stApp { background-color: #0b0e14; color: #e8eaed; direction: rtl; text-align: right; }
+    .block-container { padding-top: 0.6rem !important; padding-bottom: 0.6rem !important; max-width: 98% !important; }
+    
+    /* الهيدر المدمج بدون فراغات */
+    .top-header { display: flex; justify-content: space-between; align-items: center; padding: 2px 4px 6px 4px; border-bottom: 1px solid #1c222d; margin-bottom: 6px; }
+    .app-title { font-size: clamp(14px, 1.8vw, 17px); font-weight: 700; color: #f1f3f4; margin: 0; }
+    .market-text { font-size: clamp(12px, 1.4vw, 14px); font-weight: 700; }
+    .st-open { color: #00c853; }
+    .st-wait { color: #ffd600; }
+    .st-closed { color: #ff1744; }
+
+    /* تصغير وضبط ارتفاع مستطيل البحث وزر الصوت (28px) */
+    div[data-testid="stForm"] { border: none !important; padding: 0 !important; margin: 0 !important; }
+    div[data-testid="stTextInput"] input {
+        background-color: #1c222d !important;
+        color: #ffffff !important;
+        border: 1px solid #3a4252 !important;
+        border-radius: 0 6px 6px 0 !important;
+        height: 28px !important;
+        min-height: 28px !important;
+        padding: 0 10px !important;
+        font-size: 12px !important;
     }
-    .flashing-entry { animation: pulseAlert 1s infinite; border: 2px solid #ffd600; padding: 8px; border-radius: 8px; background: rgba(255, 214, 0, 0.12); text-align: center; font-weight: bold; color: #ffd600; margin-bottom: 8px; font-size: 14px; }
-    .empty-box { border: 2px dashed #2c313c; border-radius: 15px; padding: 50px 20px; text-align: center; color: #8b949e; margin-top: 20px; }
+    div[data-testid="stFormSubmitButton"] button {
+        background-color: #262e3d !important;
+        color: #ffffff !important;
+        border: 1px solid #3a4252 !important;
+        border-right: none !important;
+        border-radius: 6px 0 0 6px !important;
+        height: 28px !important;
+        min-height: 28px !important;
+        padding: 0 12px !important;
+        font-size: 12px !important;
+        font-weight: 600 !important;
+    }
+    div[data-testid="stFormSubmitButton"] button:hover { background-color: #323c4f !important; }
+
+    /* تنسيق زر التنبيه الصوتي في أقصى اليسار بنفس الارتفاع 28px */
+    .voice-wrap { display: flex; justify-content: flex-end; align-items: center; height: 28px; }
+    div[data-testid="stCheckbox"] {
+        background-color: #1c222d;
+        border: 1px solid #3a4252;
+        border-radius: 6px;
+        height: 28px;
+        padding: 0 10px;
+        display: flex;
+        align-items: center;
+    }
+    div[data-testid="stCheckbox"] label { font-size: 12px !important; color: #e8eaed !important; margin: 0 !important; }
+
+    /* مؤشر البيع والشراء والأزرار الداخلية */
+    .pressure-wrap { margin: 4px 0 6px 0; }
+    .pressure-labels { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; margin-bottom: 2px; }
+    .pressure-bar { display: flex; width: 100%; height: 5px; border-radius: 3px; overflow: hidden; background: #1e222d; }
+    .buy-fill { background-color: #00c853; }
+    .sell-fill { background-color: #ff1744; }
+    @keyframes pulseAlert { 0%, 100% { border-color: #ff1744; } 50% { border-color: #ffd600; } }
+    .alert-slim { animation: pulseAlert 1s infinite; border: 1px solid #ffd600; padding: 3px 8px; border-radius: 5px; background: rgba(255, 214, 0, 0.08); text-align: center; font-weight: 600; color: #ffd600; margin-bottom: 5px; font-size: 11px; }
+    .footer-strip { display: flex; justify-content: space-around; background: #12161f; border: 1px solid #222733; border-radius: 5px; padding: 4px 8px; margin-top: 5px; font-size: 11px; color: #9aa0a6; }
+    .footer-strip b { color: #ffffff; }
+    .empty-box { border: 1px dashed #2c313c; border-radius: 10px; padding: 35px 15px; text-align: center; color: #8b949e; margin-top: 12px; font-size: 14px; }
+    div[data-testid="stButton"] button { padding: 0 6px !important; height: 26px !important; min-height: 26px !important; font-size: 12px !important; border-radius: 5px !important; background-color: #1c222d; border: 1px solid #2d3545; color: #e8eaed; }
 </style>
 """, unsafe_allow_html=True)
 
 def get_market_status():
     now = datetime.now(pytz.timezone('Asia/Riyadh'))
     mins = now.hour * 60 + now.minute
-    if now.weekday() in (4, 5):
-        return "closed", "حالة السوق :- 🔴 مغلق (عطلة نهاية الأسبوع)"
-    if 600 <= mins < 615:
-        return "wait", "حالة السوق :- 🟡 مفتوح (فترة مراقبة الافتتاح أول 15 دقيقة)"
-    elif 615 <= mins <= 900:
-        return "open", "حالة السوق :- 🟢 مفتوح (وقت التداول النشط)"
-    return "closed", "حالة السوق :- 🔴 مغلق (ساعات التداول 10:00 ص - 3:00 م)"
+    if now.weekday() in (4, 5): return "st-closed", "مغلق"
+    if 600 <= mins < 615: return "st-wait", "مفتوح (مراقبة)"
+    elif 615 <= mins <= 900: return "st-open", "مفتوح"
+    return "st-closed", "مغلق"
 
 def speak_alert(text):
     components.html(f"<script>var m=new SpeechSynthesisUtterance('{text}');m.lang='ar-SA';window.speechSynthesis.speak(m);</script>", height=0)
 
-if 'stocks' not in st.session_state:
-    st.session_state.stocks = []
+if 'stocks' not in st.session_state: st.session_state.stocks = []
+if 'expanded_stock' not in st.session_state: st.session_state.expanded_stock = None
 
-st.title("📈 المساعد الذكي للتداول والتحليل الفني")
-status_type, status_msg = get_market_status()
-st.markdown(f'<div class="status-bar market-{status_type}">{status_msg}</div>', unsafe_allow_html=True)
+# السطر الأول: العنوان يميناً وكلمة مغلق/مفتوح يساراً
+st_class, st_word = get_market_status()
+st.markdown(f'<div class="top-header"><div class="app-title">المساعد الذكي للتداول والتحليل الفني</div><div class="market-text {st_class}">{st_word}</div></div>', unsafe_allow_html=True)
 
-with st.form("add_stock_form", clear_on_submit=True):
-    c_in, c_btn, c_v = st.columns([2, 1, 1])
-    new_symbol = c_in.text_input("رمز", placeholder="أدخل رمز الشركة", label_visibility="collapsed")
-    submitted = c_btn.form_submit_button("➕ إضافة شركة", use_container_width=True)
-    voice_enabled = c_v.checkbox("🔊 صوت التنبيه", value=True)
+# السطر الثاني: مربع البحث المصغر (180px) مع Search يميناً وزر الصوت أقصى اليسار
+col_search, col_spacer, col_voice = st.columns([2.2, 4.8, 1.3])
+with col_search:
+    with st.form("add_stock_form", clear_on_submit=True):
+        s_in, s_btn = st.columns([1.8, 1], gap="small")
+        new_symbol = s_in.text_input("رمز", placeholder="رمز التداول", max_chars=15, label_visibility="collapsed")
+        submitted = s_btn.form_submit_button("Search", use_container_width=True)
+with col_voice:
+    st.markdown('<div class="voice-wrap">', unsafe_allow_html=True)
+    voice_enabled = st.checkbox("تنبيه صوتي", value=True)
+    st.markdown('</div>', unsafe_allow_html=True)
 
 if submitted and new_symbol:
     code = new_symbol.strip().upper().replace(".SR", "")
@@ -62,25 +113,24 @@ if submitted and new_symbol:
             st.session_state.stocks.append(code)
             st.rerun()
         else:
-            st.warning("⚠️ الحد الأقصى 5 شركات! أغلق نافذة لإضافة غيرها.")
-    else:
-        st.info("هذه الشركة مفتوحة بالفعل بالأسفل.")
-
-st.divider()
+            st.warning("الحد الأقصى 5 نوافذ تداول.")
 
 if not st.session_state.stocks:
-    st.markdown('<div class="empty-box"><h3>👋 أهلاً بك في مساعد التداول الذكي</h3><p>لا توجد نوافذ مفتوحة حالياً.. اكتب رمز الشركة في المربع أعلاه واضغط على <b>(➕ إضافة شركة)</b> لفتح نافذتها فوراً.</p></div>', unsafe_allow_html=True)
+    st.markdown('<div class="empty-box">يرجى إضافة رمز التداول</div>', unsafe_allow_html=True)
 else:
-    cols = st.columns(2) if len(st.session_state.stocks) > 1 else [st.container()]
-    for idx, symbol in enumerate(st.session_state.stocks):
-        with (cols[idx % 2] if len(st.session_state.stocks) > 1 else cols[0]):
+    display_list = [st.session_state.expanded_stock] if st.session_state.expanded_stock in st.session_state.stocks else st.session_state.stocks
+    is_full = st.session_state.expanded_stock in st.session_state.stocks
+    cols = [st.container()] if is_full or len(display_list) == 1 else st.columns(2)
+    
+    for idx, symbol in enumerate(display_list):
+        with (cols[0] if is_full or len(display_list) == 1 else cols[idx % 2]):
             with st.container(border=True):
                 try:
                     df = yf.Ticker(f"{symbol}.SR" if symbol.isdigit() else symbol).history(period="5d", interval="15m")
                     if df.empty or len(df) < 15:
-                        h1, h2 = st.columns([4, 1])
-                        h1.error(f"رمز غير صحيح: {symbol}")
-                        if h2.button("✖", key=f"err_{symbol}"):
+                        e1, e2 = st.columns([5, 1])
+                        e1.error(f"رمز غير صحيح: {symbol}")
+                        if e2.button("✕", key=f"err_{symbol}", use_container_width=True):
                             st.session_state.stocks.remove(symbol)
                             st.rerun()
                         continue
@@ -98,23 +148,20 @@ else:
                     latest_buy = df['Buy_Signal'].iloc[-1] or (df['EMA9'].iloc[-1] > df['EMA21'].iloc[-1] and df['RSI'].iloc[-1] < 45)
                     latest_sell = df['Sell_Signal'].iloc[-1] or (df['RSI'].iloc[-1] > 75)
                     curr = "ريال" if symbol.isdigit() else "$"
-                    w1, w2, w3 = st.columns([2, 2, 1])
-                    w1.markdown(f"<h4 style='margin:0;'>📌 {symbol}</h4>", unsafe_allow_html=True)
-                    w2.markdown(f"<h4 style='color:{'#00c853' if last_c>=prev_c else '#ff1744'};margin:0;'>{last_c:.2f} {curr} ({pct:+.2f}%)</h4>", unsafe_allow_html=True)
-                    if w3.button("✖", key=f"cls_{symbol}", use_container_width=True):
+                    
+                    w_sym, w_prc, w_exp, w_cls = st.columns([1.8, 3.2, 0.6, 0.6], gap="small")
+                    w_sym.markdown(f"<div style='font-size:14px;font-weight:700;padding-top:2px;'>{symbol}</div>", unsafe_allow_html=True)
+                    p_color = "#00c853" if last_c >= prev_c else "#ff1744"
+                    w_prc.markdown(f"<div style='font-size:13px;font-weight:700;color:{p_color};text-align:center;padding-top:2px;'>{last_c:.2f} {curr} ({pct:+.2f}%)</div>", unsafe_allow_html=True)
+                    
+                    exp_icon = "🗗" if is_full else "⛶"
+                    if w_exp.button(exp_icon, key=f"exp_{symbol}", use_container_width=True):
+                        st.session_state.expanded_stock = None if is_full else symbol
+                        st.rerun()
+                    if w_cls.button("✕", key=f"cls_{symbol}", use_container_width=True):
+                        if st.session_state.expanded_stock == symbol: st.session_state.expanded_stock = None
                         st.session_state.stocks.remove(symbol)
                         st.rerun()
-                    st.markdown(f'<div class="pressure-container"><div class="buy-bar" style="width:{buy_p}%;">شراء {buy_p}%</div><div class="sell-bar" style="width:{100-buy_p}%;">بيع {100-buy_p}%</div></div>', unsafe_allow_html=True)
+                        
+                    st.markdown(f'<div class="pressure-wrap"><div class="pressure-labels"><span style="color:#00c853;">شراء {buy_p}%</span><span style="color:#ff1744;">بيع {100-buy_p}%</span></div><div class="pressure-bar"><div class="buy-fill" style="width:{buy_p}%;"></div><div class="sell-fill" style="width:{100-buy_p}%;"></div></div></div>', unsafe_allow_html=True)
                     if latest_buy:
-                        st.markdown('<div class="flashing-entry">🚨 إشارة دخول صاعدة مؤكدة - وميض تنبيه!</div>', unsafe_allow_html=True)
-                        if voice_enabled and status_type != "wait": speak_alert(f"تنبيه دخول صاعد على {symbol}")
-                    elif latest_sell:
-                        st.error("⚠️ تحذير خروج / جني أرباح")
-                        if voice_enabled and status_type != "wait": speak_alert(f"تحذير خروج على {symbol}")
-                    render_tv_chart(df, latest_buy, symbol)
-                    m1, m2, m3 = st.columns(3)
-                    m1.metric("الهدف", f"{df['High'].iloc[-20:].max():.2f}")
-                    m2.metric("وقف الخسارة", f"{df['Low'].iloc[-20:].min():.2f}")
-                    m3.metric("RSI", f"{df['RSI'].iloc[-1]:.1f}")
-                except Exception as e:
-                    st.error(f"خطأ: {e}")
