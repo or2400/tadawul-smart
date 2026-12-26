@@ -1,10 +1,11 @@
+
 import streamlit as st
 import yfinance as yf
 import pandas as pd
 from datetime import datetime
 import pytz
+import json
 import streamlit.components.v1 as components
-from chart_helper import render_tv_chart
 
 st.set_page_config(page_title="المساعد الذكي للتداول والتحليل الفني", layout="wide", initial_sidebar_state="collapsed")
 
@@ -28,8 +29,6 @@ div[data-testid="stCheckbox"] label { font-size: 12px !important; color: #e8eaed
 .buy-fill { background-color: #00c853; } .sell-fill { background-color: #ff1744; }
 @keyframes pulseAlert { 0%, 100% { border-color: #ff1744; } 50% { border-color: #ffd600; } }
 .alert-slim { animation: pulseAlert 1s infinite; border: 1px solid #ffd600; padding: 3px 8px; border-radius: 5px; background: rgba(255, 214, 0, 0.08); text-align: center; font-weight: 600; color: #ffd600; margin-bottom: 5px; font-size: 11px; }
-.footer-strip { display: flex; justify-content: space-around; background: #12161f; border: 1px solid #222733; border-radius: 5px; padding: 4px 8px; margin-top: 5px; font-size: 11px; color: #9aa0a6; }
-.footer-strip b { color: #ffffff; }
 .empty-box { border: 1px dashed #2c313c; border-radius: 10px; padding: 35px 15px; text-align: center; color: #8b949e; margin-top: 12px; font-size: 14px; }
 div[data-testid="stButton"] button { padding: 0 6px !important; height: 26px !important; min-height: 26px !important; font-size: 12px !important; border-radius: 5px !important; background-color: #1c222d; border: 1px solid #2d3545; color: #e8eaed; }
 </style>""", unsafe_allow_html=True)
@@ -45,6 +44,21 @@ def get_market_status():
 def speak_alert(text):
     components.html(f"<script>var m=new SpeechSynthesisUtterance('{text}');m.lang='ar-SA';window.speechSynthesis.speak(m);</script>", height=0)
 
+def render_chart(df, latest_buy, cid, res, sup, rsi_v, is_exp=False):
+    candles, markers = [], []
+    for idx, row in df.iloc[-(110 if is_exp else 60):].iterrows():
+        ts = int(idx.timestamp())
+        candles.append({"time": ts, "open": round(float(row['Open']), 3), "high": round(float(row['High']), 3), "low": round(float(row['Low']), 3), "close": round(float(row['Close']), 3)})
+        if row['Buy_Signal']: markers.append({"time": ts, "position": "belowBar", "color": "#00c853", "shape": "arrowUp", "text": "دخول"})
+        elif row['Sell_Signal']: markers.append({"time": ts, "position": "aboveBar", "color": "#ff1744", "shape": "arrowDown", "text": "خروج"})
+    if latest_buy and candles: markers.append({"time": candles[-1]["time"], "position": "belowBar", "color": "#ffd600", "shape": "circle", "text": "دخول"})
+    h = 450 if is_exp else 275
+    html = f"""<div id="c_{cid}" style="width:100%;height:{h}px;border-radius:6px;overflow:hidden;"></div>
+    <div style="display:flex;justify-content:space-around;background:#12161f;border:1px solid #222733;border-radius:5px;padding:4px 8px;margin-top:5px;font-size:11px;color:#9aa0a6;font-family:sans-serif;direction:rtl;">
+    <span>الهدف: <b style="color:#fff;">{res:.2f}</b></span><span>|</span><span>وقف الخسارة: <b style="color:#fff;">{sup:.2f}</b></span><span>|</span><span>RSI: <b style="color:#fff;">{rsi_v:.1f}</b></span></div>
+    <script src="https://jsdelivr.net"></script>
+    <script>const el=document.getElementById('c_{cid}');const chart=LightweightCharts.createChart(el,{{layout:{{background:{{type:'solid',color:'#0f131a'}},textColor:'#8b949e',fontSize:11}},grid:{{vertLines:{{color:'#181d27'}},horzLines:{{color:'#181d27'}}}},timeScale:{{borderColor:'#252b36',timeVisible:true,secondsVisible:false}},rightPriceScale:{{borderColor:'#252b36'}},handleScroll:{{mouseWheel:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:true}},handleScale:{{axisPressedMouseMove:true,mouseWheel:true,pinch:true}}}});const s=chart.addCandlestickSeries({{upColor:'#00c853',downColor:'#ff1744',borderDownColor:'#ff1744',borderUpColor:'#00c853',wickDownColor:'#ff1744',wickUpColor:'#00c853'}});s.setData({json.dumps(candles)});s.setMarkers({json.dumps(markers)});chart.timeScale().fitContent();new ResizeObserver(e=>{{if(e.length)chart.applyOptions({{height:e[0].contentRect.height,width:e[0].contentRect.width}});}}).observe(el);</script>"""
+    components.html(html, height=h + 36)
 if 'stocks' not in st.session_state: st.session_state.stocks = []
 if 'expanded_stock' not in st.session_state: st.session_state.expanded_stock = None
 
@@ -64,11 +78,9 @@ with col_voice:
 
 if submitted and new_symbol:
     code = new_symbol.strip().upper().replace(".SR", "")
-    if code not in st.session_state.stocks:
-        if len(st.session_state.stocks) < 5:
-            st.session_state.stocks.append(code)
-            st.rerun()
-        else: st.warning("الحد الأقصى 5 نوافذ تداول.")
+    if code not in st.session_state.stocks and len(st.session_state.stocks) < 5:
+        st.session_state.stocks.append(code)
+        st.rerun()
 
 if not st.session_state.stocks:
     st.markdown('<div class="empty-box">يرجى إضافة رمز التداول</div>', unsafe_allow_html=True)
@@ -120,5 +132,6 @@ else:
                     elif latest_sell:
                         st.markdown('<div class="alert-slim" style="border-color:#ff1744;color:#ff6b6b;">تحذير خروج / جني أرباح</div>', unsafe_allow_html=True)
                         if voice_enabled and st_class != "st-wait": speak_alert(f"تحذير خروج على {symbol}")
-                    render_tv_chart(df, latest_buy, symbol, is_expanded=is_full)
-                    res, sup, rsi_v = df['High'].iloc[-20:].max(), df['Low'].iloc[-20:].min(), df['RSI'].iloc[-1]
+                    render_chart(df, latest_buy, symbol, df['High'].iloc[-20:].max(), df['Low'].iloc[-20:].min(), df['RSI'].iloc[-1], is_exp=is_full)
+                except Exception as e:
+                    st.write("خطأ:", e)
