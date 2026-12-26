@@ -59,7 +59,7 @@ def render_chart(df, latest_buy, cid, res, sup, rsi_v, is_exp=False):
     <script src="{lib}"></script>
     <script>const el=document.getElementById('c_{cid}');const chart=LightweightCharts.createChart(el,{{layout:{{background:{{type:'solid',color:'#0f131a'}},textColor:'#8b949e',fontSize:11}},grid:{{vertLines:{{color:'#181d27'}},horzLines:{{color:'#181d27'}}}},timeScale:{{borderColor:'#252b36',timeVisible:true,secondsVisible:false}},rightPriceScale:{{borderColor:'#252b36'}},handleScroll:{{mouseWheel:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:true}},handleScale:{{axisPressedMouseMove:true,mouseWheel:true,pinch:true}}}});const s=chart.addCandlestickSeries({{upColor:'#00c853',downColor:'#ff1744',borderDownColor:'#ff1744',borderUpColor:'#00c853',wickDownColor:'#ff1744',wickUpColor:'#00c853'}});s.setData({json.dumps(candles)});s.setMarkers({json.dumps(markers)});chart.timeScale().fitContent();new ResizeObserver(e=>{{if(e.length)chart.applyOptions({{height:e[0].contentRect.height,width:e[0].contentRect.width}});}}).observe(el);</script>"""
     components.html(html, height=h + 36)
- if 'stocks' not in st.session_state: st.session_state.stocks = []
+if 'stocks' not in st.session_state: st.session_state.stocks = []
 if 'expanded_stock' not in st.session_state: st.session_state.expanded_stock = None
 
 st_class, st_word = get_market_status()
@@ -135,4 +135,3 @@ else:
                     render_chart(df, latest_buy, symbol, df['High'].iloc[-20:].max(), df['Low'].iloc[-20:].min(), df['RSI'].iloc[-1], is_exp=is_full)
                 except Exception as e:
                     st.write("خطأ:", e)
-
