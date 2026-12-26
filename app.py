@@ -1,4 +1,3 @@
-
 import streamlit as st
 import yfinance as yf
 import pandas as pd
@@ -22,7 +21,7 @@ div[data-testid="stTextInput"] input { background-color: #1c222d !important; col
 div[data-testid="stFormSubmitButton"] button { background-color: #262e3d !important; color: #fff !important; border: 1px solid #3a4252 !important; border-right: none !important; border-radius: 6px 0 0 6px !important; height: 28px !important; min-height: 28px !important; padding: 0 12px !important; font-size: 12px !important; font-weight: 600 !important; }
 .voice-wrap { display: flex; justify-content: flex-end; align-items: center; height: 28px; }
 div[data-testid="stCheckbox"] { background-color: #1c222d; border: 1px solid #3a4252; border-radius: 6px; height: 28px; padding: 0 10px; display: flex; align-items: center; }
-div[data-testid="stCheckbox"] label { font-size: 12px !important; color: #e8eaed !important; margin: 0 !important; }
+div[data-testid="stCheckbox"] label { font-size: 12px !important; color: #e8eaed !important; margin: 0 !important; white-space: nowrap !important; }
 .pressure-wrap { margin: 4px 0 6px 0; }
 .pressure-labels { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; margin-bottom: 2px; }
 .pressure-bar { display: flex; width: 100%; height: 5px; border-radius: 3px; overflow: hidden; background: #1e222d; }
@@ -44,7 +43,7 @@ def get_market_status():
 def speak_alert(text):
     components.html(f"<script>var m=new SpeechSynthesisUtterance('{text}');m.lang='ar-SA';window.speechSynthesis.speak(m);</script>", height=0)
 
-def def render_chart(df, latest_buy, cid, res, sup, rsi_v, is_exp=False):
+def render_chart(df, latest_buy, cid, res, sup, rsi_v, is_exp=False):
     candles, markers = [], []
     for idx, row in df.iloc[-(110 if is_exp else 60):].iterrows():
         ts = int(idx.timestamp())
@@ -60,13 +59,13 @@ def def render_chart(df, latest_buy, cid, res, sup, rsi_v, is_exp=False):
     <script src="{lib}"></script>
     <script>const el=document.getElementById('c_{cid}');const chart=LightweightCharts.createChart(el,{{layout:{{background:{{type:'solid',color:'#0f131a'}},textColor:'#8b949e',fontSize:11}},grid:{{vertLines:{{color:'#181d27'}},horzLines:{{color:'#181d27'}}}},timeScale:{{borderColor:'#252b36',timeVisible:true,secondsVisible:false}},rightPriceScale:{{borderColor:'#252b36'}},handleScroll:{{mouseWheel:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:true}},handleScale:{{axisPressedMouseMove:true,mouseWheel:true,pinch:true}}}});const s=chart.addCandlestickSeries({{upColor:'#00c853',downColor:'#ff1744',borderDownColor:'#ff1744',borderUpColor:'#00c853',wickDownColor:'#ff1744',wickUpColor:'#00c853'}});s.setData({json.dumps(candles)});s.setMarkers({json.dumps(markers)});chart.timeScale().fitContent();new ResizeObserver(e=>{{if(e.length)chart.applyOptions({{height:e[0].contentRect.height,width:e[0].contentRect.width}});}}).observe(el);</script>"""
     components.html(html, height=h + 36)
-if 'stocks' not in st.session_state: st.session_state.stocks = []
+ if 'stocks' not in st.session_state: st.session_state.stocks = []
 if 'expanded_stock' not in st.session_state: st.session_state.expanded_stock = None
 
 st_class, st_word = get_market_status()
 st.markdown(f'<div class="top-header"><div class="app-title">المساعد الذكي للتداول والتحليل الفني</div><div class="market-text {st_class}">{st_word}</div></div>', unsafe_allow_html=True)
 
-col_search, col_spacer, col_voice = st.columns([2.2, 4.8, 1.3])
+col_search, col_spacer, col_voice = st.columns([2.5, 4.0, 1.5])
 with col_search:
     with st.form("add_stock_form", clear_on_submit=True):
         s_in, s_btn = st.columns([1.8, 1], gap="small")
@@ -88,9 +87,9 @@ if not st.session_state.stocks:
 else:
     display_list = [st.session_state.expanded_stock] if st.session_state.expanded_stock in st.session_state.stocks else st.session_state.stocks
     is_full = st.session_state.expanded_stock in st.session_state.stocks
-    cols = [st.container()] if is_full or len(display_list) == 1 else st.columns(2)
+    cols = [st.container()] if is_full else st.columns(2)
     for idx, symbol in enumerate(display_list):
-        with (cols[0] if is_full or len(display_list) == 1 else cols[idx % 2]):
+        with (cols[0] if is_full else cols[idx % 2]):
             with st.container(border=True):
                 try:
                     df = yf.Ticker(f"{symbol}.SR" if symbol.isdigit() else symbol).history(period="5d", interval="15m")
@@ -136,3 +135,4 @@ else:
                     render_chart(df, latest_buy, symbol, df['High'].iloc[-20:].max(), df['Low'].iloc[-20:].min(), df['RSI'].iloc[-1], is_exp=is_full)
                 except Exception as e:
                     st.write("خطأ:", e)
+
