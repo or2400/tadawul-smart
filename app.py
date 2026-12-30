@@ -219,13 +219,13 @@ def render_candle_chart(df, ticker_id, decimals=2, is_expanded=False):
             ema21_data.append({"time": date_str, "value": round(float(row['EMA21']), decimals)})
 
     min_move = 10 ** (-decimals)
-    cdn_url = "https://unpkg.com"
+    lib_script = "https://jsdelivr.net" + "lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"
     chart_html = f"""
     <!DOCTYPE html>
     <html>
     <head>
         <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
-        <script src="{cdn_url}"></script>
+        <script src="{lib_script}"></script>
     </head>
     <body style="margin:0; padding:0; background:#131722; touch-action: none;">
     <div id="chart_{ticker_id}" style="width: 100%; height: {chart_height}px;"></div>
