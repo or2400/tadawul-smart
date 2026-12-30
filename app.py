@@ -21,65 +21,87 @@ if 'latest_plan' not in st.session_state:
 
 CATEGORIZED_MARKETS = {
     "الأسهم": {
-        "2222.SR": "2222 - أرامكو السعودية", "1120.SR": "1120 - مصرف الراجحي",
-        "1180.SR": "1180 - البنك الأهلي السعودي", "2010.SR": "2010 - سابك",
-        "1150.SR": "1150 - مصرف الإنماء", "1140.SR": "1140 - بنك البلاد",
-        "1010.SR": "1010 - بنك الرياض", "7010.SR": "7010 - إس تي سي",
-        "7020.SR": "7020 - موبايلي", "2082.SR": "2082 - أكوا باور",
-        "5110.SR": "5110 - كهرباء السعودية", "1211.SR": "1211 - معادن",
-        "4013.SR": "4013 - سليمان الحبيب", "4190.SR": "4190 - جرير",
-        "4164.SR": "4164 - النهدي", "4200.SR": "4200 - الدريس",
-        "2280.SR": "2280 - المراعي", "4300.SR": "4300 - دار الأركان",
-        "8010.SR": "8010 - التعاونية", "8210.SR": "8210 - بوبا العربية",
-        "7203.SR": "7203 - علم", "7202.SR": "7202 - سلوشنز",
-        "AAPL": "AAPL - أبل (أمريكي)", "NVDA": "NVDA - إنفيديا (أمريكي)",
-        "TSLA": "TSLA - تسلا (أمريكي)", "MSFT": "MSFT - مايكروسوفت (أمريكي)",
-        "AMZN": "AMZN - أمازون (أمريكي)", "META": "META - ميتا (أمريكي)",
-        "GOOGL": "GOOGL - جوجل (أمريكي)", "AMD": "AMD - إي إم دي (أمريكي)"
+        "2222.SR": "[السعودية] 2222 - أرامكو السعودية",
+        "1120.SR": "[السعودية] 1120 - مصرف الراجحي",
+        "1180.SR": "[السعودية] 1180 - البنك الأهلي السعودي",
+        "2010.SR": "[السعودية] 2010 - سابك",
+        "1150.SR": "[السعودية] 1150 - مصرف الإنماء",
+        "1140.SR": "[السعودية] 1140 - بنك البلاد",
+        "1010.SR": "[السعودية] 1010 - بنك الرياض",
+        "7010.SR": "[السعودية] 7010 - إس تي سي",
+        "7020.SR": "[السعودية] 7020 - موبايلي",
+        "2082.SR": "[السعودية] 2082 - أكوا باور",
+        "5110.SR": "[السعودية] 5110 - كهرباء السعودية",
+        "1211.SR": "[السعودية] 1211 - معادن",
+        "4013.SR": "[السعودية] 4013 - سليمان الحبيب",
+        "4190.SR": "[السعودية] 4190 - جرير",
+        "4164.SR": "[السعودية] 4164 - النهدي",
+        "4200.SR": "[السعودية] 4200 - الدريس",
+        "2280.SR": "[السعودية] 2280 - المراعي",
+        "4300.SR": "[السعودية] 4300 - دار الأركان",
+        "8010.SR": "[السعودية] 8010 - التعاونية",
+        "8210.SR": "[السعودية] 8210 - بوبا العربية",
+        "7203.SR": "[السعودية] 7203 - علم",
+        "7202.SR": "[السعودية] 7202 - سلوشنز",
+        "AAPL": "[أمريكا] AAPL - أبل",
+        "NVDA": "[أمريكا] NVDA - إنفيديا",
+        "TSLA": "[أمريكا] TSLA - تسلا",
+        "MSFT": "[أمريكا] MSFT - مايكروسوفت",
+        "AMZN": "[أمريكا] AMZN - أمازون",
+        "META": "[أمريكا] META - ميتا",
+        "GOOGL": "[أمريكا] GOOGL - جوجل",
+        "AMD": "[أمريكا] AMD - إي إم دي"
     },
     "المؤشرات": {
-        "^TASI.SR": "TASI - المؤشر العام السعودي",
-        "^GSPC": "S&P 500 - مؤشر ستاندرد آند بورز",
-        "^IXIC": "NASDAQ - مؤشر ناسداك المركب",
-        "^DJI": "DOW JONES - مؤشر داو جونز",
-        "^FTSE": "FTSE 100 - المؤشر البريطاني",
-        "^GDAXI": "DAX - المؤشر الألماني"
+        "^TASI.SR": "[السعودية] TASI - المؤشر العام السعودي",
+        "^GSPC": "[أمريكا] S&P 500 - ستاندرد آند بورز",
+        "^IXIC": "[أمريكا] NASDAQ - ناسداك المركب",
+        "^DJI": "[أمريكا] DOW JONES - داو جونز",
+        "^FTSE": "[بريطانيا] FTSE 100 - المؤشر البريطاني",
+        "^GDAXI": "[ألمانيا] DAX - المؤشر الألماني"
     },
     "السلع": {
-        "GC=F": "GOLD - الذهب العالمي (أونصة)",
-        "SI=F": "SILVER - الفضة العالمية",
-        "CL=F": "WTI - النفط الخام الأمريكي",
-        "BZ=F": "BRENT - نفط برنت",
-        "NG=F": "NATURAL GAS - الغاز الطبيعي",
-        "HG=F": "COPPER - النحاس"
+        "GC=F": "[عالمي] GOLD - الذهب (أونصة)",
+        "SI=F": "[عالمي] SILVER - الفضة",
+        "CL=F": "[أمريكا] WTI - النفط الخام الأمريكي",
+        "BZ=F": "[بريطانيا] BRENT - نفط برنت",
+        "NG=F": "[عالمي] NATURAL GAS - الغاز الطبيعي",
+        "HG=F": "[عالمي] COPPER - النحاس"
     },
     "الفوركس": {
-        "EURUSD=X": "EUR/USD - اليورو مقابل الدولار",
-        "GBPUSD=X": "GBP/USD - الباوند مقابل الدولار",
-        "USDJPY=X": "USD/JPY - الدولار مقابل الين",
-        "USDCHF=X": "USD/CHF - الدولار مقابل الفرنك",
-        "AUDUSD=X": "AUD/USD - الدولار الأسترالي",
-        "USDCAD=X": "USD/CAD - الدولار الكندي",
-        "SAR=X": "USD/SAR - الدولار مقابل الريال"
+        "EURUSD=X": "[أوروبا/أمريكا] EUR/USD - يورو / دولار",
+        "GBPUSD=X": "[بريطانيا/أمريكا] GBP/USD - باوند / دولار",
+        "USDJPY=X": "[أمريكا/اليابان] USD/JPY - دولار / ين",
+        "USDCHF=X": "[أمريكا/سويسرا] USD/CHF - دولار / فرنك",
+        "AUDUSD=X": "[أستراليا/أمريكا] AUD/USD - أسترالي / دولار",
+        "USDCAD=X": "[أمريكا/كندا] USD/CAD - دولار / كندي",
+        "SAR=X": "[أمريكا/السعودية] USD/SAR - دولار / ريال"
     },
     "العملات المشفرة": {
-        "BTC-USD": "BTC - بيتكوين", "ETH-USD": "ETH - إيثيريوم",
-        "SOL-USD": "SOL - سولانا", "XRP-USD": "XRP - ريبل",
-        "BNB-USD": "BNB - بينانس كوين", "ADA-USD": "ADA - كاردانو",
-        "AVAX-USD": "AVAX - أفالانش", "LINK-USD": "LINK - تشين لينك",
-        "PEPE24478-USD": "PEPE - عملة بيبي", "SHIB-USD": "SHIB - شيبا إينو",
-        "DOGE-USD": "DOGE - دوجكوين", "FLOKI-USD": "FLOKI - فلوكي",
-        "BONK-USD": "BONK - بونك", "WIF-USD": "WIF - دوج ويف هات",
-        "BOME-USD": "BOME - بوك أوف ميم"
+        "BTC-USD": "[رقمية] BTC - بيتكوين",
+        "ETH-USD": "[رقمية] ETH - إيثيريوم",
+        "SOL-USD": "[رقمية] SOL - سولانا",
+        "XRP-USD": "[رقمية] XRP - ريبل",
+        "BNB-USD": "[رقمية] BNB - بينانس كوين",
+        "ADA-USD": "[رقمية] ADA - كاردانو",
+        "AVAX-USD": "[رقمية] AVAX - أفالانش",
+        "LINK-USD": "[رقمية] LINK - تشين لينك",
+        "PEPE24478-USD": "[ميم] PEPE - عملة بيبي",
+        "SHIB-USD": "[ميم] SHIB - شيبا إينو",
+        "DOGE-USD": "[ميم] DOGE - دوجكوين",
+        "FLOKI-USD": "[ميم] FLOKI - فلوكي",
+        "BONK-USD": "[ميم] BONK - بونك",
+        "WIF-USD": "[ميم] WIF - دوج ويف هات",
+        "BOME-USD": "[ميم] BOME - بوك أوف ميم"
     },
     "صناديق الاستثمار المتداولة": {
-        "9405.SR": "9405 - صندوق البلاد للذهب",
-        "9403.SR": "9403 - صندوق الإنماء للذهب",
-        "4330.SR": "4330 - الرياض ريت",
-        "SPY": "SPY - صندوق S&P 500",
-        "QQQ": "QQQ - صندوق ناسداك 100",
-        "GLD": "GLD - صندوق الذهب العالمي",
-        "IBIT": "IBIT - صندوق بلاك روك بيتكوين"
+        "9405.SR": "[السعودية] 9405 - صندوق البلاد للذهب",
+        "9403.SR": "[السعودية] 9403 - صندوق الإنماء للذهب",
+        "4330.SR": "[السعودية] 4330 - الرياض ريت",
+        "SPY": "[أمريكا] SPY - صندوق S&P 500",
+        "QQQ": "[أمريكا] QQQ - صندوق ناسداك 100",
+        "GLD": "[عالمي] GLD - صندوق الذهب العالمي",
+        "IBIT": "[أمريكا] IBIT - صندوق بلاك روك بيتكوين"
     }
 }
 
@@ -128,6 +150,18 @@ css_code = f"""
         div[data-testid="stHorizontalBlock"]:first-of-type > div[data-testid="column"]:nth-child(6) {{ width: 31.5% !important; flex: 0 0 31.5% !important; }}
     }}
     .metrics-bar {{ display: flex; justify-content: space-between; background: #1e222d; padding: 6px 10px; border-radius: 4px; font-size: 12px; margin-top: 4px; color: #d1d4dc; direction: rtl; }}
+    .yellow-signal-banner {{
+        background: rgba(250, 204, 21, 0.16);
+        border: 1px solid #facc15;
+        color: #facc15;
+        padding: 4px 10px;
+        border-radius: 4px;
+        font-size: 12px;
+        font-weight: bold;
+        text-align: center;
+        margin-bottom: 4px;
+        direction: rtl;
+    }}
 </style>
 """
 st.markdown(css_code, unsafe_allow_html=True)
@@ -204,7 +238,16 @@ def fetch_all_parallel(tickers_list):
 def render_candle_chart(df, ticker_id, decimals=2, is_expanded=False):
     chart_height = 460 if is_expanded else 340
     data_list = []
-    for _, row in df.iterrows():
+    for idx, row in df.iterrows():
+        sig = 0
+        if idx > 0:
+            prev_e9, prev_e21 = df['EMA9'].iloc[idx - 1], df['EMA21'].iloc[idx - 1]
+            curr_e9, curr_e21 = row['EMA9'], row['EMA21']
+            if prev_e9 <= prev_e21 and curr_e9 > curr_e21:
+                sig = 1   # إشارة دخول
+            elif prev_e9 >= prev_e21 and curr_e9 < curr_e21:
+                sig = -1  # إشارة خروج
+
         data_list.append({
             "d": row['Date'].strftime('%m-%d'),
             "o": float(row['Open']),
@@ -212,7 +255,8 @@ def render_candle_chart(df, ticker_id, decimals=2, is_expanded=False):
             "l": float(row['Low']),
             "c": float(row['Close']),
             "e9": float(row['EMA9']) if not pd.isna(row['EMA9']) else float(row['Close']),
-            "e21": float(row['EMA21']) if not pd.isna(row['EMA21']) else float(row['Close'])
+            "e21": float(row['EMA21']) if not pd.isna(row['EMA21']) else float(row['Close']),
+            "sig": sig
         })
 
     chart_html = f"""
@@ -243,7 +287,7 @@ def render_candle_chart(df, ticker_id, decimals=2, is_expanded=False):
             ctx.clearRect(0, 0, w, h);
             if (!data.length) return;
 
-            const padR = 62, padB = 22, padT = 12, padL = 8;
+            const padR = 68, padB = 22, padT = 24, padL = 8;
             const plotW = w - padR - padL;
             const plotH = h - padT - padB;
 
@@ -258,8 +302,8 @@ def render_candle_chart(df, ticker_id, decimals=2, is_expanded=False):
                 maxP = Math.max(maxP, pt.h, pt.e9, pt.e21);
             }});
             const range = (maxP - minP) || (maxP * 0.01) || 1;
-            minP -= range * 0.05;
-            maxP += range * 0.05;
+            minP -= range * 0.08;
+            maxP += range * 0.08;
             const totalR = maxP - minP;
             const getY = p => padT + plotH - ((p - minP) / totalR) * plotH;
 
@@ -292,8 +336,34 @@ def render_candle_chart(df, ticker_id, decimals=2, is_expanded=False):
                 const botY = getY(Math.min(pt.o, pt.c));
                 ctx.fillRect(x - candleW / 2, topY, candleW, Math.max(1.5, botY - topY));
 
+                // رسم السهم الأصفر الذهبي عند الدخول أو الخروج
+                if (pt.sig === 1) {{
+                    const yLow = getY(pt.l) + 14;
+                    ctx.fillStyle = '#facc15';
+                    ctx.beginPath();
+                    ctx.moveTo(x, yLow - 8);
+                    ctx.lineTo(x - 6, yLow + 2);
+                    ctx.lineTo(x + 6, yLow + 2);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.font = 'bold 10px sans-serif';
+                    ctx.fillText('دخول', x - 11, yLow + 13);
+                }} else if (pt.sig === -1) {{
+                    const yHigh = getY(pt.h) - 14;
+                    ctx.fillStyle = '#facc15';
+                    ctx.beginPath();
+                    ctx.moveTo(x, yHigh + 8);
+                    ctx.lineTo(x - 6, yHigh - 2);
+                    ctx.lineTo(x + 6, yHigh - 2);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.font = 'bold 10px sans-serif';
+                    ctx.fillText('خروج', x - 11, yHigh - 6);
+                }}
+
                 if (idx % Math.ceil(slice.length / 5) === 0) {{
                     ctx.fillStyle = '#64748b';
+                    ctx.font = '11px sans-serif';
                     ctx.fillText(pt.d, x - 14, h - 6);
                 }}
             }});
@@ -380,9 +450,16 @@ else:
                         last_rsi = round(float(df['RSI'].iloc[-1]), 1) if not pd.isna(df['RSI'].iloc[-1]) else 50.0
                         last_atr = float(df['ATR'].iloc[-1]) if not pd.isna(df['ATR'].iloc[-1]) else (raw_close * 0.02)
 
+                        signal_msg = ""
                         if len(df) >= 2:
-                            if df['EMA9'].iloc[-2] <= df['EMA21'].iloc[-2] and df['EMA9'].iloc[-1] > df['EMA21'].iloc[-1]:
+                            prev_e9, prev_e21 = df['EMA9'].iloc[-2], df['EMA21'].iloc[-2]
+                            curr_e9, curr_e21 = df['EMA9'].iloc[-1], df['EMA21'].iloc[-1]
+                            if prev_e9 <= prev_e21 and curr_e9 > curr_e21:
                                 alert_triggered = True
+                                signal_msg = "تنبيه إشارة دخول صفقة جديدة (تقاطع EMA 9 صعوداً فوق EMA 21)"
+                            elif prev_e9 >= prev_e21 and curr_e9 < curr_e21:
+                                alert_triggered = True
+                                signal_msg = "تنبيه إشارة خروج صفقة (كسر EMA 9 هبوطاً تحت EMA 21)"
 
                         candle_range = max(last_high - last_low, 10 ** (-dec))
                         buy_pressure = int(round(((last_close - last_low) / candle_range) * 100))
@@ -406,6 +483,9 @@ else:
                         with c_title:
                             st.markdown(f"<div style='font-size:14px; font-weight:bold; color:#fff; padding-top:4px; text-align:right; direction:rtl;'>{display_name} — السعر: {last_close:.{dec}f}</div>", unsafe_allow_html=True)
 
+                        if signal_msg:
+                            st.markdown(f"<div class='yellow-signal-banner'>{signal_msg}</div>", unsafe_allow_html=True)
+
                         st.markdown(f'<div style="display:flex; width:100%; height:18px; border-radius:3px; overflow:hidden; font-size:11px; font-weight:bold; margin:4px 0;"><div style="width:{buy_pressure}%; background:#00e676; color:#000; text-align:center; line-height:18px;">شراء {buy_pressure}%</div><div style="width:{sell_pressure}%; background:#ff5252; color:#fff; text-align:center; line-height:18px;">بيع {sell_pressure}%</div></div>', unsafe_allow_html=True)
                         clean_id = ticker.replace(".", "_").replace("=", "_").replace("-", "_").replace("^", "")
                         render_candle_chart(df, clean_id, dec, is_exp)
@@ -428,7 +508,7 @@ else:
                         st.session_state.latest_plan = f"الأصل: {display_name} | الدخول: {calc_price:.{dec}f} | الكمية الآمنة (2%): {final_shares:,} | الهدف 1: {target_1:.{dec}f} | الهدف 2: {target_2:.{dec}f} | الوقف: {stop_loss:.{dec}f}"
                     else:
                         st.error(f"تعذر جلب بيانات الرمز: {display_name}")
-                        if st.button("إزالة", key=f"err_{ticker}"):
+                        if st.button("✕", key=f"err_{ticker}"):
                             st.session_state.tickers.remove(ticker)
                             st.rerun()
 
