@@ -33,6 +33,7 @@ def get_base64_image(image_path):
 bg_base64 = get_base64_image("IMG_0370.jpeg")
 
 MARKET_SYMBOLS = {
+    # السوق السعودي (تداول)
     "2222.SR": "2222 - أرامكو السعودية", "1120.SR": "1120 - مصرف الراجحي", "1180.SR": "1180 - البنك الأهلي السعودي",
     "2010.SR": "2010 - سابك", "1150.SR": "1150 - مصرف الإنماء", "1140.SR": "1140 - بنك البلاد",
     "1010.SR": "1010 - بنك الرياض", "1060.SR": "1060 - البنك السعودي الأول", "1050.SR": "1050 - البنك السعودي الفرنسي",
@@ -58,11 +59,25 @@ MARKET_SYMBOLS = {
     "1303.SR": "1303 - الصناعات الكهربائية", "1320.SR": "1320 - أنابيب السعودية", "1322.SR": "1322 - أماك",
     "2040.SR": "2040 - الخزف", "2190.SR": "2190 - سيسكو", "2320.SR": "2320 - البابطين",
     "4072.SR": "4072 - إم بي سي", "4210.SR": "4210 - الأبحاث والإعلام", "9405.SR": "9405 - صندوق البلاد للذهب",
+    # الأسواق الأمريكية والسلع
     "AAPL": "AAPL - أبل (أمريكي)", "NVDA": "NVDA - إنفيديا (أمريكي)", "TSLA": "TSLA - تسلا (أمريكي)",
     "MSFT": "MSFT - مايكروسوفت (أمريكي)", "AMZN": "AMZN - أمازون (أمريكي)", "META": "META - ميتا (أمريكي)",
     "GOOGL": "GOOGL - جوجل (أمريكي)", "AMD": "AMD - إي إم دي (أمريكي)", "NFLX": "NFLX - نتفليكس (أمريكي)",
     "GC=F": "GC=F - الذهب العالمي", "SI=F": "SI=F - الفضة العالمية", "CL=F": "CL=F - النفط الخام",
-    "BTC-USD": "BTC-USD - بيتكوين", "ETH-USD": "ETH-USD - إيثيريوم", "^GSPC": "^GSPC - مؤشر S&P 500"
+    "^GSPC": "^GSPC - مؤشر S&P 500", "^IXIC": "^IXIC - مؤشر ناسداك",
+    # أسواق العملات الرقمية (Crypto)
+    "BTC-USD": "BTC-USD - بيتكوين (عملات رقمية)",
+    "ETH-USD": "ETH-USD - إيثيريوم (عملات رقمية)",
+    "SOL-USD": "SOL-USD - سولانا (عملات رقمية)",
+    "XRP-USD": "XRP-USD - ريبل (عملات رقمية)",
+    "BNB-USD": "BNB-USD - بينانس كوين (عملات رقمية)",
+    "ADA-USD": "ADA-USD - كاردانو (عملات رقمية)",
+    "DOGE-USD": "DOGE-USD - دوجكوين (عملات رقمية)",
+    "AVAX-USD": "AVAX-USD - أفالانش (عملات رقمية)",
+    "LINK-USD": "LINK-USD - تشين لينك (عملات رقمية)",
+    "DOT-USD": "DOT-USD - بولكادوت (عملات رقمية)",
+    "TON11419-USD": "TON - تون كوين (عملات رقمية)",
+    "SHIB-USD": "SHIB-USD - شيبا إينو (عملات رقمية)"
 }
 
 def get_market_status():
@@ -115,11 +130,19 @@ css_code = f"""
         height: 28px !important; min-height: 28px !important; padding: 0px 10px !important;
         font-size: 13px !important; line-height: 1 !important; border-radius: 4px !important; white-space: nowrap !important;
     }}
+    /* عكس اتجاه شريط التحكم ليكون البحث في اليمين والأزرار في اليسار على الآيباد والكمبيوتر */
+    @media (min-width: 769px) {{
+        div[data-testid="stHorizontalBlock"]:first-of-type {{
+            direction: rtl !important;
+        }}
+    }}
+    /* استجابة شريط التحكم على الجوال */
     @media (max-width: 768px) {{
         .header-title {{ font-size: 15px; }}
         div[data-testid="stHorizontalBlock"]:first-of-type {{
             display: flex !important;
             flex-wrap: wrap !important;
+            direction: rtl !important;
             gap: 6px !important;
         }}
         div[data-testid="stHorizontalBlock"]:first-of-type > div[data-testid="column"]:nth-child(1) {{
@@ -170,25 +193,6 @@ css_code = f"""
         }}
     }}
     .metrics-bar {{
-        display: flex; justify-content: space-between; background: #1e222d;
-        padding: 6px 10px; border-radius: 4px; font-size: 12px; margin-top: 6px; color: #d1d4dc; direction: rtl;
-    }}
-</style>
-"""
-st.markdown(css_code, unsafe_allow_html=True)
-st.markdown(f'<div class="custom-header"><div class="header-title">المساعد الذكي للتداول والتحليل الفني</div><div class="market-status">{market_text}</div></div>', unsafe_allow_html=True)
-
-col_search, col_btn_search, col_space, col_refresh, col_sound = st.columns([2.5, 0.8, 4.0, 0.9, 1.4])
-symbol_options = [""] + list(MARKET_SYMBOLS.values())
-reverse_map = {v: k for k, v in MARKET_SYMBOLS.items()}
-
-with col_search:
-    selected_label = st.selectbox("رمز التداول", options=symbol_options, index=0, placeholder="اختر سهماً سعودياً أو عالمياً...", label_visibility="collapsed", key="search_select")
-
-with col_btn_search:
-    if st.button("Search", use_container_width=True):
-        if selected_label and selected_label in reverse_map:
-            symbol = reverse_map[selected_label]
 @st.cache_data(ttl=60)
 def fetch_single_stock(ticker):
     try:
