@@ -2,7 +2,7 @@ import streamlit as st
 import yfinance as yf
 import pandas as pd
 import numpy as np
-import plotly.graph_objects as go
+import json
 from datetime import datetime
 import pytz
 from concurrent.futures import ThreadPoolExecutor
@@ -155,7 +155,7 @@ with col_btn_search:
 
 with col_copy:
     if st.button("نسخ خطة الصفقة", use_container_width=True):
-        st.toast("تم تجهيز ونسخ خطة الصفقة في الحافظة")
+        st.toast("تم نسخ خطة الصفقة في الحافظة")
         components.html(f"<script>navigator.clipboard.writeText({repr(st.session_state.latest_plan)});</script>", height=0)
 
 with col_refresh:
@@ -203,61 +203,73 @@ def fetch_all_parallel(tickers_list):
 
 def render_candle_chart(df, ticker_id, decimals=2, is_expanded=False):
     chart_height = 460 if is_expanded else 340
-    fig = go.Figure()
+    candles, ema9_data, ema21_data = [], [], []
+    for _, row in df.iterrows():
+        date_str = row['Date'].strftime('%Y-%m-%d')
+        candles.append({
+            "time": date_str,
+            "open": round(float(row['Open']), decimals),
+            "high": round(float(row['High']), decimals),
+            "low": round(float(row['Low']), decimals),
+            "close": round(float(row['Close']), decimals)
+        })
+        if not pd.isna(row['EMA9']):
+            ema9_data.append({"time": date_str, "value": round(float(row['EMA9']), decimals)})
+        if not pd.isna(row['EMA21']):
+            ema21_data.append({"time": date_str, "value": round(float(row['EMA21']), decimals)})
 
-    fig.add_trace(go.Candlestick(
-        x=df['Date'],
-        open=df['Open'],
-        high=df['High'],
-        low=df['Low'],
-        close=df['Close'],
-        increasing_line_color='#00e676',
-        decreasing_line_color='#ff5252',
-        increasing_fillcolor='#00e676',
-        decreasing_fillcolor='#ff5252',
-        name='السعر'
-    ))
-
-    fig.add_trace(go.Scatter(
-        x=df['Date'],
-        y=df['EMA9'],
-        mode='lines',
-        line=dict(color='#38bdf8', width=1.8),
-        name='EMA 9'
-    ))
-
-    fig.add_trace(go.Scatter(
-        x=df['Date'],
-        y=df['EMA21'],
-        mode='lines',
-        line=dict(color='#fb923c', width=1.8),
-        name='EMA 21'
-    ))
-
-    fig.update_layout(
-        height=chart_height,
-        margin=dict(l=8, r=8, t=8, b=8),
-        paper_bgcolor='#131722',
-        plot_bgcolor='#131722',
-        xaxis_rangeslider_visible=False,
-        showlegend=False,
-        dragmode='pan',
-        xaxis=dict(
-            gridcolor='rgba(42, 46, 57, 0.4)',
-            color='#94a3b8',
-            showspikes=True,
-            spikemode='across'
-        ),
-        yaxis=dict(
-            gridcolor='rgba(42, 46, 57, 0.4)',
-            color='#94a3b8',
-            side='right',
-            tickformat=f'.{decimals}f'
-        )
-    )
-
-    st.plotly_chart(fig, use_container_width=True, config={'displayModeBar': False, 'scrollZoom': True}, key=f"plt_{ticker_id}_{is_expanded}")
-
+    min_move = 10 ** (-decimals)
+    cdn_url = "https://unpkg.com"
+    chart_html = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+        <script src="{cdn_url}"></script>
+    </head>
+    <body style="margin:0; padding:0; background:#131722; touch-action: none;">
+    <div id="chart_{ticker_id}" style="width: 100%; height: {chart_height}px;"></div>
+    <script>
+        const chartContainer = document.getElementById('chart_{ticker_id}');
+        const chart = LightweightCharts.createChart(chartContainer, {{
+            layout: {{ background: {{ type: 'solid', color: '#131722' }}, textColor: '#d1d4dc' }},
+            grid: {{ vertLines: {{ color: 'rgba(42, 46, 57, 0.4)' }}, horzLines: {{ color: 'rgba(42, 46, 57, 0.4)' }} }},
+            crosshair: {{ mode: LightweightCharts.CrosshairMode.Normal }},
+            rightPriceScale: {{ borderColor: 'rgba(197, 203, 206, 0.3)' }},
+            timeScale: {{ borderColor: 'rgba(197, 203, 206, 0.3)' }},
+            handleScale: {{
+                axisPressedMouseMove: {{ time: true, price: true }},
+                mouseWheel: true,
+                pinch: true
+            }},
+            handleScroll: {{
+                mouseWheel: true,
+                pressedMouseMove: true,
+                horzTouchDrag: true,
+                vertTouchDrag: true
+            }}
+        }});
+        const candleSeries = chart.addCandlestickSeries({{
+            upColor: '#00e676', downColor: '#ff5252',
+            borderDownColor: '#ff5252', borderUpColor: '#00e676',
+            wickDownColor: '#ff5252', wickUpColor: '#00e676',
+            priceFormat: {{ type: 'price', precision: {decimals}, minMove: {min_move} }}
+        }});
+        candleSeries.setData({json.dumps(candles)});
+        const ema9Series = chart.addLineSeries({{ color: '#38bdf8', lineWidth: 2, priceFormat: {{ type: 'price', precision: {decimals}, minMove: {min_move} }} }});
+        ema9Series.setData({json.dumps(ema9_data)});
+        const ema21Series = chart.addLineSeries({{ color: '#fb923c', lineWidth: 2, priceFormat: {{ type: 'price', precision: {decimals}, minMove: {min_move} }} }});
+        ema21Series.setData({json.dumps(ema21_data)});
+        chart.timeScale().fitContent();
+        new ResizeObserver(entries => {{
+            if (entries.length === 0 || entries[0].target !== chartContainer) return;
+            chart.applyOptions({{ height: entries[0].contentRect.height, width: entries[0].contentRect.width }});
+        }}).observe(chartContainer);
+    </script>
+    </body>
+    </html>
+    """
+    components.html(chart_html, height=chart_height + 5)
 if not st.session_state.tickers:
     st.markdown("<div style='text-align:center; color:#64748b; padding: 60px 20px; font-size:14px; direction:rtl;'>اختر الفئة والأصل من القائمة أعلاه ثم اضغط Search لبدء المراقبة والتحليل اللحظي</div>", unsafe_allow_html=True)
 else:
@@ -295,7 +307,6 @@ else:
                         target_1 = round(raw_close + (risk_unit * 1.5), dec)
                         target_2 = round(raw_close + (risk_unit * 2.5), dec)
 
-                        # شريط عنوان النافذة المدمج
                         c_close, c_exp, c_title = st.columns([0.6, 0.6, 8.8])
                         with c_close:
                             if st.button("✕", key=f"cls_{ticker}"):
@@ -329,7 +340,6 @@ else:
                             total_cost = round(final_shares * calc_price, 2)
                             st.markdown(f'<div style="background:#181c27; border:1px solid #2a2e39; border-radius:4px; padding:6px 10px; margin-top:22px; font-size:12px; color:#e2e8f0; direction:rtl;">الكمية الآمنة: <b style="color:#00e676; font-size:14px;">{final_shares:,}</b> وحدة<br><span style="color:#94a3b8; font-size:11px;">التكلفة: {total_cost} | المخاطرة: {round(max_risk_amount, 1)}</span></div>', unsafe_allow_html=True)
 
-                        # تحديث خطة الصفقة للزر العلوي
                         st.session_state.latest_plan = f"الأصل: {display_name} | الدخول: {calc_price:.{dec}f} | الكمية الآمنة (2%): {final_shares:,} | الهدف 1: {target_1:.{dec}f} | الهدف 2: {target_2:.{dec}f} | الوقف: {stop_loss:.{dec}f}"
                     else:
                         st.error(f"تعذر جلب بيانات الرمز: {display_name}")
