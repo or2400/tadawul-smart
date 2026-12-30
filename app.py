@@ -203,73 +203,158 @@ def fetch_all_parallel(tickers_list):
 
 def render_candle_chart(df, ticker_id, decimals=2, is_expanded=False):
     chart_height = 460 if is_expanded else 340
-    candles, ema9_data, ema21_data = [], [], []
+    data_list = []
     for _, row in df.iterrows():
-        date_str = row['Date'].strftime('%Y-%m-%d')
-        candles.append({
-            "time": date_str,
-            "open": round(float(row['Open']), decimals),
-            "high": round(float(row['High']), decimals),
-            "low": round(float(row['Low']), decimals),
-            "close": round(float(row['Close']), decimals)
+        data_list.append({
+            "d": row['Date'].strftime('%m-%d'),
+            "o": float(row['Open']),
+            "h": float(row['High']),
+            "l": float(row['Low']),
+            "c": float(row['Close']),
+            "e9": float(row['EMA9']) if not pd.isna(row['EMA9']) else float(row['Close']),
+            "e21": float(row['EMA21']) if not pd.isna(row['EMA21']) else float(row['Close'])
         })
-        if not pd.isna(row['EMA9']):
-            ema9_data.append({"time": date_str, "value": round(float(row['EMA9']), decimals)})
-        if not pd.isna(row['EMA21']):
-            ema21_data.append({"time": date_str, "value": round(float(row['EMA21']), decimals)})
 
-    min_move = 10 ** (-decimals)
-    lib_script = "https://jsdelivr.net" + "lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"
     chart_html = f"""
     <!DOCTYPE html>
     <html>
-    <head>
-        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
-        <script src="{lib_script}"></script>
-    </head>
-    <body style="margin:0; padding:0; background:#131722; touch-action: none;">
-    <div id="chart_{ticker_id}" style="width: 100%; height: {chart_height}px;"></div>
+    <body style="margin:0; padding:0; background:#131722; overflow:hidden; touch-action:none;">
+    <canvas id="cv_{ticker_id}" style="width:100%; height:{chart_height}px; display:block;"></canvas>
     <script>
-        const chartContainer = document.getElementById('chart_{ticker_id}');
-        const chart = LightweightCharts.createChart(chartContainer, {{
-            layout: {{ background: {{ type: 'solid', color: '#131722' }}, textColor: '#d1d4dc' }},
-            grid: {{ vertLines: {{ color: 'rgba(42, 46, 57, 0.4)' }}, horzLines: {{ color: 'rgba(42, 46, 57, 0.4)' }} }},
-            crosshair: {{ mode: LightweightCharts.CrosshairMode.Normal }},
-            rightPriceScale: {{ borderColor: 'rgba(197, 203, 206, 0.3)' }},
-            timeScale: {{ borderColor: 'rgba(197, 203, 206, 0.3)' }},
-            handleScale: {{
-                axisPressedMouseMove: {{ time: true, price: true }},
-                mouseWheel: true,
-                pinch: true
-            }},
-            handleScroll: {{
-                mouseWheel: true,
-                pressedMouseMove: true,
-                horzTouchDrag: true,
-                vertTouchDrag: true
+        const data = {json.dumps(data_list)};
+        const dec = {decimals};
+        const canvas = document.getElementById('cv_{ticker_id}');
+        const ctx = canvas.getContext('2d');
+        let visibleCount = Math.min(45, data.length);
+        let offset = 0;
+
+        function resize() {{
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+            draw();
+        }}
+
+        function draw() {{
+            const w = canvas.getBoundingClientRect().width;
+            const h = canvas.getBoundingClientRect().height;
+            ctx.clearRect(0, 0, w, h);
+            if (!data.length) return;
+
+            const padR = 62, padB = 22, padT = 12, padL = 8;
+            const plotW = w - padR - padL;
+            const plotH = h - padT - padB;
+
+            const endIdx = Math.max(visibleCount, data.length - offset);
+            const startIdx = Math.max(0, endIdx - visibleCount);
+            const slice = data.slice(startIdx, endIdx);
+            if (!slice.length) return;
+
+            let minP = Infinity, maxP = -Infinity;
+            slice.forEach(pt => {{
+                minP = Math.min(minP, pt.l, pt.e9, pt.e21);
+                maxP = Math.max(maxP, pt.h, pt.e9, pt.e21);
+            }});
+            const range = (maxP - minP) || (maxP * 0.01) || 1;
+            minP -= range * 0.05;
+            maxP += range * 0.05;
+            const totalR = maxP - minP;
+            const getY = p => padT + plotH - ((p - minP) / totalR) * plotH;
+
+            ctx.strokeStyle = 'rgba(42, 46, 57, 0.6)';
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '11px sans-serif';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= 4; i++) {{
+                const y = padT + (plotH / 4) * i;
+                const priceVal = maxP - (totalR / 4) * i;
+                ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+                ctx.fillText(priceVal.toFixed(dec), w - padR + 5, y + 4);
+            }}
+
+            const step = plotW / slice.length;
+            const candleW = Math.max(2, step * 0.65);
+
+            slice.forEach((pt, idx) => {{
+                const x = padL + idx * step + step / 2;
+                const isUp = pt.c >= pt.o;
+                ctx.strokeStyle = isUp ? '#00e676' : '#ff5252';
+                ctx.fillStyle = isUp ? '#00e676' : '#ff5252';
+
+                ctx.beginPath();
+                ctx.moveTo(x, getY(pt.h));
+                ctx.lineTo(x, getY(pt.l));
+                ctx.stroke();
+
+                const topY = getY(Math.max(pt.o, pt.c));
+                const botY = getY(Math.min(pt.o, pt.c));
+                ctx.fillRect(x - candleW / 2, topY, candleW, Math.max(1.5, botY - topY));
+
+                if (idx % Math.ceil(slice.length / 5) === 0) {{
+                    ctx.fillStyle = '#64748b';
+                    ctx.fillText(pt.d, x - 14, h - 6);
+                }}
+            }});
+
+            function drawLine(key, color) {{
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 1.8;
+                ctx.beginPath();
+                slice.forEach((pt, idx) => {{
+                    const x = padL + idx * step + step / 2;
+                    const y = getY(pt[key]);
+                    if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                }});
+                ctx.stroke();
+            }}
+            drawLine('e9', '#38bdf8');
+            drawLine('e21', '#fb923c');
+        }}
+
+        let lastDist = 0, lastX = 0, isDragging = false;
+        canvas.addEventListener('touchstart', e => {{
+            if (e.touches.length === 2) {{
+                lastDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+            }} else if (e.touches.length === 1) {{
+                isDragging = true;
+                lastX = e.touches[0].clientX;
             }}
         }});
-        const candleSeries = chart.addCandlestickSeries({{
-            upColor: '#00e676', downColor: '#ff5252',
-            borderDownColor: '#ff5252', borderUpColor: '#00e676',
-            wickDownColor: '#ff5252', wickUpColor: '#00e676',
-            priceFormat: {{ type: 'price', precision: {decimals}, minMove: {min_move} }}
-        }});
-        candleSeries.setData({json.dumps(candles)});
-        const ema9Series = chart.addLineSeries({{ color: '#38bdf8', lineWidth: 2, priceFormat: {{ type: 'price', precision: {decimals}, minMove: {min_move} }} }});
-        ema9Series.setData({json.dumps(ema9_data)});
-        const ema21Series = chart.addLineSeries({{ color: '#fb923c', lineWidth: 2, priceFormat: {{ type: 'price', precision: {decimals}, minMove: {min_move} }} }});
-        ema21Series.setData({json.dumps(ema21_data)});
-        chart.timeScale().fitContent();
-        new ResizeObserver(entries => {{
-            if (entries.length === 0 || entries[0].target !== chartContainer) return;
-            chart.applyOptions({{ height: entries[0].contentRect.height, width: entries[0].contentRect.width }});
-        }}).observe(chartContainer);
+        canvas.addEventListener('touchmove', e => {{
+            e.preventDefault();
+            if (e.touches.length === 2) {{
+                const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+                if (lastDist > 0) {{
+                    const delta = (lastDist - dist) * 0.15;
+                    visibleCount = Math.max(10, Math.min(data.length, Math.round(visibleCount + delta)));
+                    draw();
+                }}
+                lastDist = dist;
+            }} else if (e.touches.length === 1 && isDragging) {{
+                const dx = e.touches[0].clientX - lastX;
+                if (Math.abs(dx) > 6) {{
+                    offset = Math.max(0, Math.min(data.length - visibleCount, offset + (dx > 0 ? 1 : -1)));
+                    lastX = e.touches[0].clientX;
+                    draw();
+                }}
+            }}
+        }}, {{ passive: false }});
+        canvas.addEventListener('touchend', () => {{ isDragging = false; lastDist = 0; }});
+        canvas.addEventListener('wheel', e => {{
+            e.preventDefault();
+            visibleCount = Math.max(10, Math.min(data.length, visibleCount + (e.deltaY > 0 ? 3 : -3)));
+            draw();
+        }}, {{ passive: false }});
+
+        window.addEventListener('resize', resize);
+        resize();
     </script>
     </body>
     </html>
     """
-    components.html(chart_html, height=chart_height + 5)
+    components.html(chart_html, height=chart_height + 4)
 if not st.session_state.tickers:
     st.markdown("<div style='text-align:center; color:#64748b; padding: 60px 20px; font-size:14px; direction:rtl;'>اختر الفئة والأصل من القائمة أعلاه ثم اضغط Search لبدء المراقبة والتحليل اللحظي</div>", unsafe_allow_html=True)
 else:
