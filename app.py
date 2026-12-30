@@ -9,11 +9,7 @@ import pytz
 from concurrent.futures import ThreadPoolExecutor
 import streamlit.components.v1 as components
 
-st.set_page_config(
-    page_title="المساعد الذكي للتداول والتحليل الفني",
-    layout="wide",
-    initial_sidebar_state="collapsed"
-)
+st.set_page_config(page_title="المساعد الذكي للتداول والتحليل الفني", layout="wide", initial_sidebar_state="collapsed")
 
 if 'tickers' not in st.session_state:
     st.session_state.tickers = []
@@ -33,7 +29,6 @@ def get_base64_image(image_path):
 bg_base64 = get_base64_image("IMG_0370.jpeg")
 
 MARKET_SYMBOLS = {
-    # السوق السعودي (تداول)
     "2222.SR": "2222 - أرامكو السعودية", "1120.SR": "1120 - مصرف الراجحي", "1180.SR": "1180 - البنك الأهلي السعودي",
     "2010.SR": "2010 - سابك", "1150.SR": "1150 - مصرف الإنماء", "1140.SR": "1140 - بنك البلاد",
     "1010.SR": "1010 - بنك الرياض", "1060.SR": "1060 - البنك السعودي الأول", "1050.SR": "1050 - البنك السعودي الفرنسي",
@@ -59,25 +54,16 @@ MARKET_SYMBOLS = {
     "1303.SR": "1303 - الصناعات الكهربائية", "1320.SR": "1320 - أنابيب السعودية", "1322.SR": "1322 - أماك",
     "2040.SR": "2040 - الخزف", "2190.SR": "2190 - سيسكو", "2320.SR": "2320 - البابطين",
     "4072.SR": "4072 - إم بي سي", "4210.SR": "4210 - الأبحاث والإعلام", "9405.SR": "9405 - صندوق البلاد للذهب",
-    # الأسواق الأمريكية والسلع
     "AAPL": "AAPL - أبل (أمريكي)", "NVDA": "NVDA - إنفيديا (أمريكي)", "TSLA": "TSLA - تسلا (أمريكي)",
     "MSFT": "MSFT - مايكروسوفت (أمريكي)", "AMZN": "AMZN - أمازون (أمريكي)", "META": "META - ميتا (أمريكي)",
     "GOOGL": "GOOGL - جوجل (أمريكي)", "AMD": "AMD - إي إم دي (أمريكي)", "NFLX": "NFLX - نتفليكس (أمريكي)",
     "GC=F": "GC=F - الذهب العالمي", "SI=F": "SI=F - الفضة العالمية", "CL=F": "CL=F - النفط الخام",
     "^GSPC": "^GSPC - مؤشر S&P 500", "^IXIC": "^IXIC - مؤشر ناسداك",
-    # أسواق العملات الرقمية (Crypto)
-    "BTC-USD": "BTC-USD - بيتكوين (عملات رقمية)",
-    "ETH-USD": "ETH-USD - إيثيريوم (عملات رقمية)",
-    "SOL-USD": "SOL-USD - سولانا (عملات رقمية)",
-    "XRP-USD": "XRP-USD - ريبل (عملات رقمية)",
-    "BNB-USD": "BNB-USD - بينانس كوين (عملات رقمية)",
-    "ADA-USD": "ADA-USD - كاردانو (عملات رقمية)",
-    "DOGE-USD": "DOGE-USD - دوجكوين (عملات رقمية)",
-    "AVAX-USD": "AVAX-USD - أفالانش (عملات رقمية)",
-    "LINK-USD": "LINK-USD - تشين لينك (عملات رقمية)",
-    "DOT-USD": "DOT-USD - بولكادوت (عملات رقمية)",
-    "TON11419-USD": "TON - تون كوين (عملات رقمية)",
-    "SHIB-USD": "SHIB-USD - شيبا إينو (عملات رقمية)"
+    "BTC-USD": "BTC-USD - بيتكوين (عملات رقمية)", "ETH-USD": "ETH-USD - إيثيريوم (عملات رقمية)",
+    "SOL-USD": "SOL-USD - سولانا (عملات رقمية)", "XRP-USD": "XRP-USD - ريبل (عملات رقمية)",
+    "BNB-USD": "BNB-USD - بينانس كوين (عملات رقمية)", "ADA-USD": "ADA-USD - كاردانو (عملات رقمية)",
+    "DOGE-USD": "DOGE-USD - دوجكوين (عملات رقمية)", "AVAX-USD": "AVAX-USD - أفالانش (عملات رقمية)",
+    "LINK-USD": "LINK-USD - تشين لينك (عملات رقمية)", "DOT-USD": "DOT-USD - بولكادوت (عملات رقمية)"
 }
 
 def get_market_status():
@@ -92,7 +78,6 @@ def get_market_status():
     return "مغلق", "#ff5252"
 
 market_text, market_color = get_market_status()
-
 css_code = f"""
 <style>
     #MainMenu, header, footer, div[class*="viewerBadge"], div[data-testid="stStatusWidget"] {{
@@ -130,13 +115,11 @@ css_code = f"""
         height: 28px !important; min-height: 28px !important; padding: 0px 10px !important;
         font-size: 13px !important; line-height: 1 !important; border-radius: 4px !important; white-space: nowrap !important;
     }}
-    /* عكس اتجاه شريط التحكم ليكون البحث في اليمين والأزرار في اليسار على الآيباد والكمبيوتر */
     @media (min-width: 769px) {{
         div[data-testid="stHorizontalBlock"]:first-of-type {{
             direction: rtl !important;
         }}
     }}
-    /* استجابة شريط التحكم على الجوال */
     @media (max-width: 768px) {{
         .header-title {{ font-size: 15px; }}
         div[data-testid="stHorizontalBlock"]:first-of-type {{
@@ -193,6 +176,41 @@ css_code = f"""
         }}
     }}
     .metrics-bar {{
+        display: flex; justify-content: space-between; background: #1e222d;
+        padding: 6px 10px; border-radius: 4px; font-size: 12px; margin-top: 6px; color: #d1d4dc; direction: rtl;
+    }}
+</style>
+"""
+st.markdown(css_code, unsafe_allow_html=True)
+st.markdown(f'<div class="custom-header"><div class="header-title">المساعد الذكي للتداول والتحليل الفني</div><div class="market-status">{market_text}</div></div>', unsafe_allow_html=True)
+
+col_search, col_btn_search, col_space, col_refresh, col_sound = st.columns([2.5, 0.8, 4.0, 0.9, 1.4])
+symbol_options = [""] + list(MARKET_SYMBOLS.values())
+reverse_map = {v: k for k, v in MARKET_SYMBOLS.items()}
+
+with col_search:
+    selected_label = st.selectbox("رمز التداول", options=symbol_options, index=0, placeholder="اختر سهماً أو عملة رقمية...", label_visibility="collapsed", key="search_select")
+
+with col_btn_search:
+    if st.button("Search", use_container_width=True):
+        if selected_label and selected_label in reverse_map:
+            symbol = reverse_map[selected_label]
+            if symbol not in st.session_state.tickers:
+                st.session_state.tickers.append(symbol)
+                st.rerun()
+
+with col_refresh:
+    if st.button("تحديث", use_container_width=True):
+        st.cache_data.clear()
+        st.rerun()
+
+with col_sound:
+    sound_label = "تنبيه صوتي: مفعل" if st.session_state.sound_alert else "تنبيه صوتي: صامت"
+    if st.button(sound_label, use_container_width=True):
+        st.session_state.sound_alert = not st.session_state.sound_alert
+        st.rerun()
+
+st.markdown("<div style='margin-bottom: 6px;'></div>", unsafe_allow_html=True)
 @st.cache_data(ttl=60)
 def fetch_single_stock(ticker):
     try:
@@ -302,11 +320,11 @@ if not st.session_state.tickers:
     <div class="welcome-container">
         <div class="glass-box glass-top-left">
             <h4>فكرة المنصة وآلية العمل</h4>
-            <p>غرفة عمليات شخصية ذكية لمتابعة الأسواق السعودية والعالمية، تجمع بين القراءة الفنية اللحظية وإدارة المخاطر الصارمة. يرصد النظام تقاطعات المتوسطات الأسية (EMA 9 و EMA 21)، ومؤشر القوة النسبية (RSI)، وضغط السيولة الفوري، مع توفير حاسبة حماية آلية تضمن ألا تتجاوز مخاطرتك في أي صفقة نسبة 2% من رأس المال.</p>
+            <p>غرفة عمليات شخصية ذكية لمتابعة الأسواق السعودية والعالمية والعملات الرقمية، تجمع بين القراءة الفنية اللحظية وإدارة المخاطر الصارمة. يرصد النظام تقاطعات المتوسطات الأسية (EMA 9 و EMA 21)، ومؤشر القوة النسبية (RSI)، وضغط السيولة الفوري، مع توفير حاسبة حماية آلية تضمن ألا تتجاوز مخاطرتك في أي صفقة نسبة 2% من رأس المال.</p>
         </div>
         <div class="glass-box glass-center">
             <h3 style="margin:0 0 6px 0; font-size:18px; color:#eab308;">مرحباً بك في المساعد الذكي للتداول</h3>
-            <p style="margin:0; font-size:12px; color:#cbd5e1;">اختر سهماً سعودياً أو عالمياً من القائمة أعلاه لبدء المراقبة والتحليل اللحظي</p>
+            <p style="margin:0; font-size:12px; color:#cbd5e1;">اختر سهماً سعودياً أو عالمياً أو عملة رقمية من القائمة أعلاه لبدء المراقبة اللحظية</p>
         </div>
         <div class="glass-bottom-ticker"><div class="ticker-move">{live_strip_html}</div></div>
     </div>
