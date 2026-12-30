@@ -393,3 +393,133 @@ else:
 
                         c_title, c_exp, c_close = st.columns([7, 1, 1])
                         with c_title:
+def render_lightweight_chart(df, ticker_id):
+    candles, ema9_data, ema21_data = [], [], []
+    for _, row in df.iterrows():
+        date_str = row['Date'].strftime('%Y-%m-%d')
+        candles.append({"time": date_str, "open": round(float(row['Open']), 2), "high": round(float(row['High']), 2), "low": round(float(row['Low']), 2), "close": round(float(row['Close']), 2)})
+        if not pd.isna(row['EMA9']):
+            ema9_data.append({"time": date_str, "value": round(float(row['EMA9']), 2)})
+        if not pd.isna(row['EMA21']):
+            ema21_data.append({"time": date_str, "value": round(float(row['EMA21']), 2)})
+
+    chart_html = f"""
+    <div id="chart_{ticker_id}" style="width: 100%; height: 245px;"></div>
+    <script src="https://unpkg.com"></script>
+    <script>
+        const chartContainer = document.getElementById('chart_{ticker_id}');
+        const chart = LightweightCharts.createChart(chartContainer, {{
+            layout: {{ background: {{ type: 'solid', color: '#131722' }}, textColor: '#d1d4dc' }},
+            grid: {{ vertLines: {{ color: 'rgba(42, 46, 57, 0.4)' }}, horzLines: {{ color: 'rgba(42, 46, 57, 0.4)' }} }},
+            crosshair: {{ mode: LightweightCharts.CrosshairMode.Normal }},
+            rightPriceScale: {{ borderColor: 'rgba(197, 203, 206, 0.3)' }},
+            timeScale: {{ borderColor: 'rgba(197, 203, 206, 0.3)' }},
+            handleScale: {{ axisPressedMouseMove: true, mouseWheel: true, pinch: true }},
+            handleScroll: {{ mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true }}
+        }});
+        const candleSeries = chart.addCandlestickSeries({{ upColor: '#00e676', downColor: '#ff5252', borderDownColor: '#ff5252', borderUpColor: '#00e676', wickDownColor: '#ff5252', wickUpColor: '#00e676' }});
+        candleSeries.setData({json.dumps(candles)});
+        const ema9Series = chart.addLineSeries({{ color: '#38bdf8', lineWidth: 2 }});
+        ema9Series.setData({json.dumps(ema9_data)});
+        const ema21Series = chart.addLineSeries({{ color: '#fb923c', lineWidth: 2 }});
+        ema21Series.setData({json.dumps(ema21_data)});
+        chart.timeScale().fitContent();
+        new ResizeObserver(entries => {{
+            if (entries.length === 0 || entries[0].target !== chartContainer) return;
+            chart.applyOptions({{ height: entries[0].contentRect.height, width: entries[0].contentRect.width }});
+        }}).observe(chartContainer);
+    </script>
+    """
+    components.html(chart_html, height=250)
+
+if not st.session_state.tickers:
+    live_strip_html = get_live_ticker_strip()
+    welcome_html = f"""
+    <div class="welcome-container">
+        <div class="glass-box glass-top-left">
+            <h4>فكرة المنصة وآلية العمل</h4>
+            <p>غرفة عمليات شخصية ذكية لمتابعة الأسواق السعودية والعالمية، تجمع بين القراءة الفنية اللحظية وإدارة المخاطر الصارمة. يرصد النظام تقاطعات المتوسطات الأسية (EMA 9 و EMA 21)، ومؤشر القوة النسبية (RSI)، وضغط السيولة الفوري، مع توفير حاسبة حماية آلية تضمن ألا تتجاوز مخاطرتك في أي صفقة نسبة 2% من رأس المال.</p>
+        </div>
+        <div class="glass-box glass-center">
+            <h3 style="margin:0 0 6px 0; font-size:18px; color:#eab308;">مرحباً بك في المساعد الذكي للتداول</h3>
+            <p style="margin:0; font-size:12px; color:#cbd5e1;">اختر سهماً سعودياً أو عالمياً من القائمة أعلاه لبدء المراقبة والتحليل اللحظي</p>
+        </div>
+        <div class="glass-bottom-ticker"><div class="ticker-move">{live_strip_html}</div></div>
+    </div>
+    """
+    st.markdown(welcome_html, unsafe_allow_html=True)
+else:
+    active_list = [st.session_state.expanded_ticker] if st.session_state.expanded_ticker else st.session_state.tickers
+    all_stocks_data = fetch_all_parallel(active_list)
+    alert_triggered = False
+
+    for i in range(0, len(active_list), 2):
+        cols = st.columns(1 if st.session_state.expanded_ticker else 2)
+        for j in range(len(cols)):
+            if i + j < len(active_list):
+                ticker = active_list[i + j]
+                display_name = MARKET_SYMBOLS.get(ticker, ticker)
+                with cols[j]:
+                    df = all_stocks_data.get(ticker)
+                    if df is not None and not df.empty:
+                        last_close = round(float(df['Close'].iloc[-1]), 2)
+                        last_high = round(float(df['High'].iloc[-1]), 2)
+                        last_low = round(float(df['Low'].iloc[-1]), 2)
+                        last_rsi = round(float(df['RSI'].iloc[-1]), 1) if not pd.isna(df['RSI'].iloc[-1]) else 50.0
+                        last_atr = float(df['ATR'].iloc[-1]) if not pd.isna(df['ATR'].iloc[-1]) else (last_close * 0.02)
+
+                        if len(df) >= 2:
+                            if df['EMA9'].iloc[-2] <= df['EMA21'].iloc[-2] and df['EMA9'].iloc[-1] > df['EMA21'].iloc[-1]:
+                                alert_triggered = True
+
+                        candle_range = max(last_high - last_low, 0.01)
+                        buy_pressure = int(round(((last_close - last_low) / candle_range) * 100))
+                        sell_pressure = 100 - buy_pressure
+                        stop_loss = round(max(last_close - (last_atr * 1.5), 0.01), 2)
+                        risk_unit = max(last_close - stop_loss, last_close * 0.01)
+                        target_1 = round(last_close + (risk_unit * 1.5), 2)
+                        target_2 = round(last_close + (risk_unit * 2.5), 2)
+
+                        c_title, c_exp, c_close = st.columns([7, 1, 1])
+                        with c_title:
+                            st.markdown(f"<div style='font-size:14px; font-weight:bold; color:#fff; padding-top:4px; direction:rtl;'>{display_name} — السعر: {last_close}</div>", unsafe_allow_html=True)
+                        with c_exp:
+                            if st.button("⛶", key=f"exp_{ticker}"):
+                                st.session_state.expanded_ticker = None if st.session_state.expanded_ticker == ticker else ticker
+                                st.rerun()
+                        with c_close:
+                            if st.button("✕", key=f"cls_{ticker}"):
+                                st.session_state.tickers.remove(ticker)
+                                if st.session_state.expanded_ticker == ticker:
+                                    st.session_state.expanded_ticker = None
+                                st.rerun()
+
+                        st.markdown(f'<div style="display:flex; width:100%; height:18px; border-radius:3px; overflow:hidden; font-size:11px; font-weight:bold; margin:4px 0;"><div style="width:{buy_pressure}%; background:#00e676; color:#000; text-align:center; line-height:18px;">شراء {buy_pressure}%</div><div style="width:{sell_pressure}%; background:#ff5252; color:#fff; text-align:center; line-height:18px;">بيع {sell_pressure}%</div></div>', unsafe_allow_html=True)
+                        clean_id = ticker.replace(".", "_").replace("=", "_").replace("-", "_").replace("^", "")
+                        render_lightweight_chart(df, clean_id)
+                        st.markdown(f'<div class="metrics-bar"><span>الهدف 1: <b style="color:#00e676;">{target_1}</b></span><span>الهدف 2: <b style="color:#00e676;">{target_2}</b></span><span>وقف الخسارة: <b style="color:#ff5252;">{stop_loss}</b></span><span>RSI: <b style="color:#38bdf8;">{last_rsi}</b></span></div>', unsafe_allow_html=True)
+
+                        st.markdown("<div style='font-size:12px; font-weight:bold; color:#eab308; margin-top:6px; direction:rtl;'>حاسبة حماية رأس المال (مخاطرة 2% كحد أقصى)</div>", unsafe_allow_html=True)
+                        calc_c1, calc_c2, calc_c3 = st.columns([1.2, 1.2, 1.6])
+                        with calc_c1:
+                            calc_price = st.number_input("سعر السهم", value=float(last_close), min_value=0.01, step=0.1, key=f"p_{ticker}")
+                        with calc_c2:
+                            calc_capital = st.number_input("المبلغ", value=10000.0, min_value=100.0, step=500.0, key=f"cap_{ticker}")
+                        with calc_c3:
+                            max_risk_amount = calc_capital * 0.02
+                            risk_per_share = max(calc_price - stop_loss, calc_price * 0.02)
+                            final_shares = min(int(max_risk_amount // risk_per_share), int(calc_capital // calc_price))
+                            total_cost = round(final_shares * calc_price, 2)
+                            st.markdown(f'<div style="background:#181c27; border:1px solid #2a2e39; border-radius:4px; padding:6px 10px; margin-top:22px; font-size:12px; color:#e2e8f0; direction:rtl;">الأسهم الآمنة: <b style="color:#00e676; font-size:14px;">{final_shares}</b> سهم<br><span style="color:#94a3b8; font-size:11px;">التكلفة: {total_cost} | المخاطرة: {round(max_risk_amount, 1)}</span></div>', unsafe_allow_html=True)
+
+                        with st.expander("نسخ خطة الصفقة"):
+                            plan_text = f"السهم: {display_name}\nسعر الدخول: {calc_price}\nالكمية الآمنة (2%): {final_shares}\nالهدف الأول: {target_1}\nالهدف الثاني: {target_2}\nوقف الخسارة (ATR): {stop_loss}"
+                            st.code(plan_text, language="text")
+                    else:
+                        st.error(f"تعذر جلب بيانات الرمز: {display_name}")
+                        if st.button("إزالة", key=f"err_{ticker}"):
+                            st.session_state.tickers.remove(ticker)
+                            st.rerun()
+
+    if alert_triggered and st.session_state.sound_alert:
+        components.html("<script>const ctx = new (window.AudioContext || window.webkitAudioContext)(); const osc = ctx.createOscillator(); osc.type = 'sine'; osc.frequency.setValueAtTime(880, ctx.currentTime); osc.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.25);</script>", height=0)
