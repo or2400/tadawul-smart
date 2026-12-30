@@ -28,43 +28,88 @@ def get_base64_image(image_path):
 
 bg_base64 = get_base64_image("IMG_0370.jpeg")
 
-MARKET_SYMBOLS = {
-    "2222.SR": "2222 - أرامكو السعودية", "1120.SR": "1120 - مصرف الراجحي", "1180.SR": "1180 - البنك الأهلي السعودي",
-    "2010.SR": "2010 - سابك", "1150.SR": "1150 - مصرف الإنماء", "1140.SR": "1140 - بنك البلاد",
-    "1010.SR": "1010 - بنك الرياض", "1060.SR": "1060 - البنك السعودي الأول", "1050.SR": "1050 - البنك السعودي الفرنسي",
-    "1080.SR": "1080 - البنك العربي الوطني", "1020.SR": "1020 - بنك الجزيرة", "1030.SR": "1030 - البنك السعودي للاستثمار",
-    "7010.SR": "7010 - إس تي سي", "7020.SR": "7020 - موبايلي", "7030.SR": "7030 - زين السعودية",
-    "7040.SR": "7040 - عذيب", "2082.SR": "2082 - أكوا باور", "5110.SR": "5110 - كهرباء السعودية",
-    "2020.SR": "2020 - سابك للمغذيات", "1211.SR": "1211 - معادن", "2380.SR": "2380 - بترو رابغ",
-    "2350.SR": "2350 - كيان السعودية", "2310.SR": "2310 - سبكيم", "2290.SR": "2290 - ينساب",
-    "2060.SR": "2060 - التصنيع", "2250.SR": "2250 - المجموعة السعودية", "2330.SR": "2330 - المتقدمة",
-    "4001.SR": "4001 - أسواق العثيم", "4002.SR": "4002 - المواساة", "4004.SR": "4004 - دله الصحية",
-    "4013.SR": "4013 - سليمان الحبيب", "4190.SR": "4190 - جرير", "4003.SR": "4003 - إكسترا",
-    "4161.SR": "4161 - بن داود", "4164.SR": "4164 - النهدي", "4260.SR": "4260 - بدجت",
-    "4261.SR": "4261 - ذيب", "4262.SR": "4262 - لومي", "4030.SR": "4030 - البحري",
-    "4200.SR": "4200 - الدريس", "2280.SR": "2280 - المراعي", "2050.SR": "2050 - صافولا",
-    "2270.SR": "2270 - سدافكو", "6004.SR": "6004 - كاتريون", "6010.SR": "6010 - نادك",
-    "6015.SR": "6015 - أمريكانا", "4300.SR": "4300 - دار الأركان", "4321.SR": "4321 - سينومي سنترز",
-    "4322.SR": "4322 - رتال", "4250.SR": "4250 - جبل عمر", "4220.SR": "4220 - إعمار",
-    "8010.SR": "8010 - التعاونية", "8210.SR": "8210 - بوبا العربية", "8230.SR": "8230 - تكافل الراجحي",
-    "7200.SR": "7200 - أم آي إس", "7202.SR": "7202 - سلوشنز", "7203.SR": "7203 - علم",
-    "7204.SR": "7204 - توبي", "1830.SR": "1830 - وقت اللياقة", "1831.SR": "1831 - مهارة",
-    "3010.SR": "3010 - أسمنت العربية", "3020.SR": "3020 - أسمنت اليمامة", "3030.SR": "3030 - أسمنت السعودية",
-    "3040.SR": "3040 - أسمنت القصيم", "3050.SR": "3050 - أسمنت الجنوب", "1302.SR": "1302 - بوان",
-    "1303.SR": "1303 - الصناعات الكهربائية", "1320.SR": "1320 - أنابيب السعودية", "1322.SR": "1322 - أماك",
-    "2040.SR": "2040 - الخزف", "2190.SR": "2190 - سيسكو", "2320.SR": "2320 - البابطين",
-    "4072.SR": "4072 - إم بي سي", "4210.SR": "4210 - الأبحاث والإعلام", "9405.SR": "9405 - صندوق البلاد للذهب",
-    "AAPL": "AAPL - أبل (أمريكي)", "NVDA": "NVDA - إنفيديا (أمريكي)", "TSLA": "TSLA - تسلا (أمريكي)",
-    "MSFT": "MSFT - مايكروسوفت (أمريكي)", "AMZN": "AMZN - أمازون (أمريكي)", "META": "META - ميتا (أمريكي)",
-    "GOOGL": "GOOGL - جوجل (أمريكي)", "AMD": "AMD - إي إم دي (أمريكي)", "NFLX": "NFLX - نتفليكس (أمريكي)",
-    "GC=F": "GC=F - الذهب العالمي", "SI=F": "SI=F - الفضة العالمية", "CL=F": "CL=F - النفط الخام",
-    "^GSPC": "^GSPC - مؤشر S&P 500", "^IXIC": "^IXIC - مؤشر ناسداك",
-    "BTC-USD": "BTC-USD - بيتكوين (عملات رقمية)", "ETH-USD": "ETH-USD - إيثيريوم (عملات رقمية)",
-    "SOL-USD": "SOL-USD - سولانا (عملات رقمية)", "XRP-USD": "XRP-USD - ريبل (عملات رقمية)",
-    "BNB-USD": "BNB-USD - بينانس كوين (عملات رقمية)", "ADA-USD": "ADA-USD - كاردانو (عملات رقمية)",
-    "DOGE-USD": "DOGE-USD - دوجكوين (عملات رقمية)", "AVAX-USD": "AVAX-USD - أفالانش (عملات رقمية)",
-    "LINK-USD": "LINK-USD - تشين لينك (عملات رقمية)", "DOT-USD": "DOT-USD - بولكادوت (عملات رقمية)"
+CATEGORIZED_MARKETS = {
+    "الأسهم": {
+        "2222.SR": "2222 - أرامكو السعودية", "1120.SR": "1120 - مصرف الراجحي",
+        "1180.SR": "1180 - البنك الأهلي السعودي", "2010.SR": "2010 - سابك",
+        "1150.SR": "1150 - مصرف الإنماء", "1140.SR": "1140 - بنك البلاد",
+        "1010.SR": "1010 - بنك الرياض", "7010.SR": "7010 - إس تي سي",
+        "7020.SR": "7020 - موبايلي", "2082.SR": "2082 - أكوا باور",
+        "5110.SR": "5110 - كهرباء السعودية", "1211.SR": "1211 - معادن",
+        "4013.SR": "4013 - سليمان الحبيب", "4190.SR": "4190 - جرير",
+        "4164.SR": "4164 - النهدي", "4200.SR": "4200 - الدريس",
+        "2280.SR": "2280 - المراعي", "4300.SR": "4300 - دار الأركان",
+        "8010.SR": "8010 - التعاونية", "8210.SR": "8210 - بوبا العربية",
+        "7203.SR": "7203 - علم", "7202.SR": "7202 - سلوشنز",
+        "AAPL": "AAPL - أبل (أمريكي)", "NVDA": "NVDA - إنفيديا (أمريكي)",
+        "TSLA": "TSLA - تسلا (أمريكي)", "MSFT": "MSFT - مايكروسوفت (أمريكي)",
+        "AMZN": "AMZN - أمازون (أمريكي)", "META": "META - ميتا (أمريكي)",
+        "GOOGL": "GOOGL - جوجل (أمريكي)", "AMD": "AMD - إي إم دي (أمريكي)"
+    },
+    "المؤشرات": {
+        "^TASI.SR": "TASI - المؤشر العام السعودي",
+        "^GSPC": "S&P 500 - مؤشر ستاندرد آند بورز",
+        "^IXIC": "NASDAQ - مؤشر ناسداك المركب",
+        "^DJI": "DOW JONES - مؤشر داو جونز",
+        "^FTSE": "FTSE 100 - المؤشر البريطاني",
+        "^GDAXI": "DAX - المؤشر الألماني"
+    },
+    "السلع": {
+        "GC=F": "GOLD - الذهب العالمي (أونصة)",
+        "SI=F": "SILVER - الفضة العالمية",
+        "CL=F": "WTI - النفط الخام الأمريكي",
+        "BZ=F": "BRENT - نفط برنت",
+        "NG=F": "NATURAL GAS - الغاز الطبيعي",
+        "HG=F": "COPPER - النحاس"
+    },
+    "الفوركس": {
+        "EURUSD=X": "EUR/USD - اليورو مقابل الدولار",
+        "GBPUSD=X": "GBP/USD - الباوند مقابل الدولار",
+        "USDJPY=X": "USD/JPY - الدولار مقابل الين",
+        "USDCHF=X": "USD/CHF - الدولار مقابل الفرنك",
+        "AUDUSD=X": "AUD/USD - الدولار الأسترالي",
+        "USDCAD=X": "USD/CAD - الدولار الكندي",
+        "SAR=X": "USD/SAR - الدولار مقابل الريال"
+    },
+    "العملات المشفرة": {
+        "BTC-USD": "BTC - بيتكوين",
+        "ETH-USD": "ETH - إيثيريوم",
+        "SOL-USD": "SOL - سولانا",
+        "XRP-USD": "XRP - ريبل",
+        "BNB-USD": "BNB - بينانس كوين",
+        "ADA-USD": "ADA - كاردانو",
+        "AVAX-USD": "AVAX - أفالانش",
+        "LINK-USD": "LINK - تشين لينك",
+        "PEPE24478-USD": "PEPE - عملة بيبي",
+        "SHIB-USD": "SHIB - شيبا إينو",
+        "DOGE-USD": "DOGE - دوجكوين",
+        "FLOKI-USD": "FLOKI - فلوكي",
+        "BONK-USD": "BONK - بونك",
+        "WIF-USD": "WIF - دوج ويف هات",
+        "BOME-USD": "BOME - بوك أوف ميم"
+    },
+    "صناديق الاستثمار المتداولة": {
+        "9405.SR": "9405 - صندوق البلاد للذهب",
+        "9403.SR": "9403 - صندوق الإنماء للذهب",
+        "4330.SR": "4330 - الرياض ريت",
+        "SPY": "SPY - صندوق S&P 500",
+        "QQQ": "QQQ - صندوق ناسداك 100",
+        "GLD": "GLD - صندوق الذهب العالمي",
+        "IBIT": "IBIT - صندوق بلاك روك بيتكوين"
+    }
 }
+
+# دمج جميع الرموز في قاموس موحد للبحث السريع والعرض
+MARKET_SYMBOLS = {}
+for cat_items in CATEGORIZED_MARKETS.values():
+    MARKET_SYMBOLS.update(cat_items)
+
+def get_price_decimals(price):
+    if price < 0.001:
+        return 8
+    elif price < 2.0:
+        return 4
+    return 2
 
 def get_market_status():
     riyadh_tz = pytz.timezone('Asia/Riyadh')
@@ -129,18 +174,22 @@ css_code = f"""
             gap: 6px !important;
         }}
         div[data-testid="stHorizontalBlock"]:first-of-type > div[data-testid="column"]:nth-child(1) {{
-            width: 72% !important;
-            flex: 0 0 72% !important;
+            width: 35% !important;
+            flex: 0 0 35% !important;
         }}
         div[data-testid="stHorizontalBlock"]:first-of-type > div[data-testid="column"]:nth-child(2) {{
-            width: 25% !important;
-            flex: 0 0 25% !important;
+            width: 40% !important;
+            flex: 0 0 40% !important;
         }}
         div[data-testid="stHorizontalBlock"]:first-of-type > div[data-testid="column"]:nth-child(3) {{
+            width: 21% !important;
+            flex: 0 0 21% !important;
+        }}
+        div[data-testid="stHorizontalBlock"]:first-of-type > div[data-testid="column"]:nth-child(4) {{
             display: none !important;
         }}
-        div[data-testid="stHorizontalBlock"]:first-of-type > div[data-testid="column"]:nth-child(4),
-        div[data-testid="stHorizontalBlock"]:first-of-type > div[data-testid="column"]:nth-child(5) {{
+        div[data-testid="stHorizontalBlock"]:first-of-type > div[data-testid="column"]:nth-child(5),
+        div[data-testid="stHorizontalBlock"]:first-of-type > div[data-testid="column"]:nth-child(6) {{
             width: 48.5% !important;
             flex: 0 0 48.5% !important;
         }}
@@ -184,12 +233,34 @@ css_code = f"""
 st.markdown(css_code, unsafe_allow_html=True)
 st.markdown(f'<div class="custom-header"><div class="header-title">المساعد الذكي للتداول والتحليل الفني</div><div class="market-status">{market_text}</div></div>', unsafe_allow_html=True)
 
-col_search, col_btn_search, col_space, col_refresh, col_sound = st.columns([2.5, 0.8, 4.0, 0.9, 1.4])
-symbol_options = [""] + list(MARKET_SYMBOLS.values())
-reverse_map = {v: k for k, v in MARKET_SYMBOLS.items()}
+col_cat, col_search, col_btn_search, col_space, col_refresh, col_sound = st.columns([1.6, 2.2, 0.8, 2.5, 0.9, 1.6])
+
+with col_cat:
+    category_choice = st.selectbox(
+        "الفئة",
+        options=["الكل"] + list(CATEGORIZED_MARKETS.keys()),
+        index=0,
+        label_visibility="collapsed",
+        key="cat_select"
+    )
+
+if category_choice == "الكل":
+    active_dict = MARKET_SYMBOLS
+else:
+    active_dict = CATEGORIZED_MARKETS[category_choice]
+
+symbol_options = [""] + list(active_dict.values())
+reverse_map = {v: k for k, v in active_dict.items()}
 
 with col_search:
-    selected_label = st.selectbox("رمز التداول", options=symbol_options, index=0, placeholder="اختر سهماً أو عملة رقمية...", label_visibility="collapsed", key="search_select")
+    selected_label = st.selectbox(
+        "رمز التداول",
+        options=symbol_options,
+        index=0,
+        placeholder=f"اختر من {category_choice}...",
+        label_visibility="collapsed",
+        key="search_select"
+    )
 
 with col_btn_search:
     if st.button("Search", use_container_width=True):
@@ -211,197 +282,4 @@ with col_sound:
         st.rerun()
 
 st.markdown("<div style='margin-bottom: 6px;'></div>", unsafe_allow_html=True)
-@st.cache_data(ttl=60)
-def fetch_single_stock(ticker):
-    try:
-        df = yf.download(ticker, period="3mo", interval="1d", progress=False)
-        if df is None or df.empty:
-            return None
-        if isinstance(df.columns, pd.MultiIndex):
-            df.columns = df.columns.get_level_values(0)
-        df = df.dropna(subset=['Close']).reset_index()
-        if df.empty:
-            return None
-        df['EMA9'] = df['Close'].ewm(span=9, adjust=False).mean()
-        df['EMA21'] = df['Close'].ewm(span=21, adjust=False).mean()
-        delta = df['Close'].diff()
-        gain = (delta.where(delta > 0, 0)).rolling(window=14).mean()
-        loss = (-delta.where(delta < 0, 0)).rolling(window=14).mean()
-        df['RSI'] = 100 - (100 / (1 + (gain / loss)))
-        tr = pd.concat([
-            df['High'] - df['Low'],
-            np.abs(df['High'] - df['Close'].shift()),
-            np.abs(df['Low'] - df['Close'].shift())
-        ], axis=1).max(axis=1)
-        df['ATR'] = tr.rolling(window=14).mean()
-        return df
-    except Exception:
-        return None
 
-def fetch_all_parallel(tickers_list):
-    results = {}
-    with ThreadPoolExecutor(max_workers=6) as executor:
-        future_to_ticker = {executor.submit(fetch_single_stock, t): t for t in tickers_list}
-        for future in future_to_ticker:
-            results[future_to_ticker[future]] = future.result()
-    return results
-
-@st.cache_data(ttl=120)
-def get_live_ticker_strip():
-    strip_symbols = [
-        ("2222.SR", "أرامكو"), ("1120.SR", "الراجحي"), ("2010.SR", "سابك"),
-        ("AAPL", "أبل"), ("NVDA", "إنفيديا"), ("GC=F", "الذهب"), ("BTC-USD", "بيتكوين")
-    ]
-    parts = []
-    for sym, name in strip_symbols:
-        df = fetch_single_stock(sym)
-        if df is not None and len(df) >= 2:
-            valid_closes = df['Close'].dropna()
-            if len(valid_closes) >= 2:
-                curr, prev = float(valid_closes.iloc[-1]), float(valid_closes.iloc[-2])
-                if not pd.isna(curr) and not pd.isna(prev) and prev != 0:
-                    pct = ((curr - prev) / prev) * 100
-                    color = "#00e676" if pct >= 0 else "#ff5252"
-                    sign = "+" if pct >= 0 else ""
-                    parts.append(f"<span style='margin:0 16px;'>{name}: <b>{curr:.2f}</b> <span style='color:{color};'>({sign}{pct:.2f}%)</span></span>")
-    return "".join(parts) if parts else "<span style='margin:0 16px;'>الأسواق السعودية والعالمية — الأسعار محدثة</span>"
-
-def render_lightweight_chart(df, ticker_id):
-    candles, ema9_data, ema21_data = [], [], []
-    for _, row in df.iterrows():
-        date_str = row['Date'].strftime('%Y-%m-%d')
-        candles.append({
-            "time": date_str,
-            "open": round(float(row['Open']), 2),
-            "high": round(float(row['High']), 2),
-            "low": round(float(row['Low']), 2),
-            "close": round(float(row['Close']), 2)
-        })
-        if not pd.isna(row['EMA9']):
-            ema9_data.append({"time": date_str, "value": round(float(row['EMA9']), 2)})
-        if not pd.isna(row['EMA21']):
-            ema21_data.append({"time": date_str, "value": round(float(row['EMA21']), 2)})
-
-    chart_html = f"""
-    <div id="chart_{ticker_id}" style="width: 100%; height: 245px;"></div>
-    <script src="https://unpkg.com"></script>
-    <script>
-        const chartContainer = document.getElementById('chart_{ticker_id}');
-        const chart = LightweightCharts.createChart(chartContainer, {{
-            layout: {{ background: {{ type: 'solid', color: '#131722' }}, textColor: '#d1d4dc' }},
-            grid: {{ vertLines: {{ color: 'rgba(42, 46, 57, 0.4)' }}, horzLines: {{ color: 'rgba(42, 46, 57, 0.4)' }} }},
-            crosshair: {{ mode: LightweightCharts.CrosshairMode.Normal }},
-            rightPriceScale: {{ borderColor: 'rgba(197, 203, 206, 0.3)' }},
-            timeScale: {{ borderColor: 'rgba(197, 203, 206, 0.3)' }},
-            handleScale: {{ axisPressedMouseMove: true, mouseWheel: true, pinch: true }},
-            handleScroll: {{ mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true }}
-        }});
-        const candleSeries = chart.addCandlestickSeries({{
-            upColor: '#00e676', downColor: '#ff5252',
-            borderDownColor: '#ff5252', borderUpColor: '#00e676',
-            wickDownColor: '#ff5252', wickUpColor: '#00e676'
-        }});
-        candleSeries.setData({json.dumps(candles)});
-        const ema9Series = chart.addLineSeries({{ color: '#38bdf8', lineWidth: 2 }});
-        ema9Series.setData({json.dumps(ema9_data)});
-        const ema21Series = chart.addLineSeries({{ color: '#fb923c', lineWidth: 2 }});
-        ema21Series.setData({json.dumps(ema21_data)});
-        chart.timeScale().fitContent();
-        new ResizeObserver(entries => {{
-            if (entries.length === 0 || entries[0].target !== chartContainer) return;
-            chart.applyOptions({{ height: entries[0].contentRect.height, width: entries[0].contentRect.width }});
-        }}).observe(chartContainer);
-    </script>
-    """
-    components.html(chart_html, height=250)
-if not st.session_state.tickers:
-    live_strip_html = get_live_ticker_strip()
-    welcome_html = f"""
-    <div class="welcome-container">
-        <div class="glass-box glass-top-left">
-            <h4>فكرة المنصة وآلية العمل</h4>
-            <p>غرفة عمليات شخصية ذكية لمتابعة الأسواق السعودية والعالمية والعملات الرقمية، تجمع بين القراءة الفنية اللحظية وإدارة المخاطر الصارمة. يرصد النظام تقاطعات المتوسطات الأسية (EMA 9 و EMA 21)، ومؤشر القوة النسبية (RSI)، وضغط السيولة الفوري، مع توفير حاسبة حماية آلية تضمن ألا تتجاوز مخاطرتك في أي صفقة نسبة 2% من رأس المال.</p>
-        </div>
-        <div class="glass-box glass-center">
-            <h3 style="margin:0 0 6px 0; font-size:18px; color:#eab308;">مرحباً بك في المساعد الذكي للتداول</h3>
-            <p style="margin:0; font-size:12px; color:#cbd5e1;">اختر سهماً سعودياً أو عالمياً أو عملة رقمية من القائمة أعلاه لبدء المراقبة اللحظية</p>
-        </div>
-        <div class="glass-bottom-ticker"><div class="ticker-move">{live_strip_html}</div></div>
-    </div>
-    """
-    st.markdown(welcome_html, unsafe_allow_html=True)
-else:
-    active_list = [st.session_state.expanded_ticker] if st.session_state.expanded_ticker else st.session_state.tickers
-    all_stocks_data = fetch_all_parallel(active_list)
-    alert_triggered = False
-
-    for i in range(0, len(active_list), 2):
-        cols = st.columns(1 if st.session_state.expanded_ticker else 2)
-        for j in range(len(cols)):
-            if i + j < len(active_list):
-                ticker = active_list[i + j]
-                display_name = MARKET_SYMBOLS.get(ticker, ticker)
-                with cols[j]:
-                    df = all_stocks_data.get(ticker)
-                    if df is not None and not df.empty:
-                        last_close = round(float(df['Close'].iloc[-1]), 2)
-                        last_high = round(float(df['High'].iloc[-1]), 2)
-                        last_low = round(float(df['Low'].iloc[-1]), 2)
-                        last_rsi = round(float(df['RSI'].iloc[-1]), 1) if not pd.isna(df['RSI'].iloc[-1]) else 50.0
-                        last_atr = float(df['ATR'].iloc[-1]) if not pd.isna(df['ATR'].iloc[-1]) else (last_close * 0.02)
-
-                        if len(df) >= 2:
-                            if df['EMA9'].iloc[-2] <= df['EMA21'].iloc[-2] and df['EMA9'].iloc[-1] > df['EMA21'].iloc[-1]:
-                                alert_triggered = True
-
-                        candle_range = max(last_high - last_low, 0.01)
-                        buy_pressure = int(round(((last_close - last_low) / candle_range) * 100))
-                        sell_pressure = 100 - buy_pressure
-                        stop_loss = round(max(last_close - (last_atr * 1.5), 0.01), 2)
-                        risk_unit = max(last_close - stop_loss, last_close * 0.01)
-                        target_1 = round(last_close + (risk_unit * 1.5), 2)
-                        target_2 = round(last_close + (risk_unit * 2.5), 2)
-
-                        c_title, c_exp, c_close = st.columns([7, 1, 1])
-                        with c_title:
-                            st.markdown(f"<div style='font-size:14px; font-weight:bold; color:#fff; padding-top:4px; direction:rtl;'>{display_name} — السعر: {last_close}</div>", unsafe_allow_html=True)
-                        with c_exp:
-                            if st.button("⛶", key=f"exp_{ticker}"):
-                                st.session_state.expanded_ticker = None if st.session_state.expanded_ticker == ticker else ticker
-                                st.rerun()
-                        with c_close:
-                            if st.button("✕", key=f"cls_{ticker}"):
-                                st.session_state.tickers.remove(ticker)
-                                if st.session_state.expanded_ticker == ticker:
-                                    st.session_state.expanded_ticker = None
-                                st.rerun()
-
-                        st.markdown(f'<div style="display:flex; width:100%; height:18px; border-radius:3px; overflow:hidden; font-size:11px; font-weight:bold; margin:4px 0;"><div style="width:{buy_pressure}%; background:#00e676; color:#000; text-align:center; line-height:18px;">شراء {buy_pressure}%</div><div style="width:{sell_pressure}%; background:#ff5252; color:#fff; text-align:center; line-height:18px;">بيع {sell_pressure}%</div></div>', unsafe_allow_html=True)
-                        clean_id = ticker.replace(".", "_").replace("=", "_").replace("-", "_").replace("^", "")
-                        render_lightweight_chart(df, clean_id)
-                        st.markdown(f'<div class="metrics-bar"><span>الهدف 1: <b style="color:#00e676;">{target_1}</b></span><span>الهدف 2: <b style="color:#00e676;">{target_2}</b></span><span>وقف الخسارة: <b style="color:#ff5252;">{stop_loss}</b></span><span>RSI: <b style="color:#38bdf8;">{last_rsi}</b></span></div>', unsafe_allow_html=True)
-
-                        st.markdown("<div style='font-size:12px; font-weight:bold; color:#eab308; margin-top:6px; direction:rtl;'>حاسبة حماية رأس المال (مخاطرة 2% كحد أقصى)</div>", unsafe_allow_html=True)
-                        calc_c1, calc_c2, calc_c3 = st.columns([1.2, 1.2, 1.6])
-                        with calc_c1:
-                            calc_price = st.number_input("سعر السهم", value=float(last_close), min_value=0.01, step=0.1, key=f"p_{ticker}")
-                        with calc_c2:
-                            calc_capital = st.number_input("المبلغ", value=10000.0, min_value=100.0, step=500.0, key=f"cap_{ticker}")
-                        with calc_c3:
-                            max_risk_amount = calc_capital * 0.02
-                            risk_per_share = max(calc_price - stop_loss, calc_price * 0.02)
-                            final_shares = min(int(max_risk_amount // risk_per_share), int(calc_capital // calc_price))
-                            total_cost = round(final_shares * calc_price, 2)
-                            st.markdown(f'<div style="background:#181c27; border:1px solid #2a2e39; border-radius:4px; padding:6px 10px; margin-top:22px; font-size:12px; color:#e2e8f0; direction:rtl;">الأسهم الآمنة: <b style="color:#00e676; font-size:14px;">{final_shares}</b> سهم<br><span style="color:#94a3b8; font-size:11px;">التكلفة: {total_cost} | المخاطرة: {round(max_risk_amount, 1)}</span></div>', unsafe_allow_html=True)
-
-                        with st.expander("نسخ خطة الصفقة"):
-                            plan_text = f"السهم: {display_name}\nسعر الدخول: {calc_price}\nالكمية الآمنة (2%): {final_shares}\nالهدف الأول: {target_1}\nالهدف الثاني: {target_2}\nوقف الخسارة (ATR): {stop_loss}"
-                            st.code(plan_text, language="text")
-                    else:
-                        st.error(f"تعذر جلب بيانات الرمز: {display_name}")
-                        if st.button("إزالة", key=f"err_{ticker}"):
-                            st.session_state.tickers.remove(ticker)
-                            st.rerun()
-
-    if alert_triggered and st.session_state.sound_alert:
-        components.html("<script>const ctx = new (window.AudioContext || window.webkitAudioContext)(); const osc = ctx.createOscillator(); osc.type = 'sine'; osc.frequency.setValueAtTime(880, ctx.currentTime); osc.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.25);</script>", height=0)
