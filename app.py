@@ -1,11 +1,10 @@
 import streamlit as st
 import yfinance as yf
 import pandas as pd
-import numpy as np
+import json
 from ta.momentum import RSIIndicator
 from ta.trend import MACD, EMAIndicator
-from streamlit_lightweight_charts import renderLightweightCharts
-from streamlit_autorefresh import st_autorefresh
+import streamlit.components.v1 as components
 
 # إعدادات الصفحة
 st.set_page_config(page_title="المساعد الذكي للتداول والتحليل الفني", layout="wide")
@@ -18,79 +17,70 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-# العنوان مع زر التحكم بالتحديث المباشر لتثبيت الزوم عند الحاجة
-head_col1, head_col2 = st.columns([4, 1])
-with head_col1:
-    st.markdown("<h2 style='text-align: right;'>المساعد الذكي للتداول والتحليل الفني</h2>", unsafe_allow_html=True)
-with head_col2:
-    live_mode = st.toggle("تحديث مباشر 🔴", value=True, help="أوقفه لتثبيت التكبير (Zoom) أثناء التحليل اليدوي")
-
-if live_mode:
-    st_autorefresh(interval=30000, key="market_live_refresh")
+st.markdown("<h2 style='text-align: right;'>المساعد الذكي للتداول والتحليل الفني (مباشر 🔴)</h2>", unsafe_allow_html=True)
 
 # قاموس تصنيف الأسواق الشامل
 MARKETS = {
     "الكل": {
-        "PEPE - عملة بيبي": "PEPE24478-USD",
-        "Bitcoin - بيتكوين": "BTC-USD",
-        "Ethereum - إيثيريوم": "ETH-USD",
-        "Gold - الذهب": "GC=F",
-        "Silver - الفضة": "SI=F",
-        "Crude Oil - النفط الخام": "CL=F",
-        "EUR/USD - يورو / دولار": "EURUSD=X",
-        "USD/SAR - دولار / ريال": "SAR=X",
-        "TASI - مؤشر تاسي السعودي": "^TASI.SR",
-        "S&P 500 - مؤشر إس آند بي": "^GSPC",
-        "NASDAQ - مؤشر ناسداك": "^IXIC",
-        "أرامكو السعودية (2222)": "2222.SR",
-        "مصرف الراجحي (1120)": "1120.SR",
-        "Apple - آبل": "AAPL",
-        "NVIDIA - إنفيديا": "NVDA",
-        "SPY - صندوق S&P 500": "SPY",
-        "QQQ - صندوق ناسداك": "QQQ"
+        "PEPE - عملة بيبي": ("PEPE24478-USD", "PEPEUSDT"),
+        "Bitcoin - بيتكوين": ("BTC-USD", "BTCUSDT"),
+        "Ethereum - إيثيريوم": ("ETH-USD", "ETHUSDT"),
+        "Gold - الذهب": ("GC=F", "PAXGUSDT"),
+        "Silver - الفضة": ("SI=F", None),
+        "Crude Oil - النفط الخام": ("CL=F", None),
+        "EUR/USD - يورو / دولار": ("EURUSD=X", "EURUSDT"),
+        "USD/SAR - دولار / ريال": ("SAR=X", None),
+        "TASI - مؤشر تاسي السعودي": ("^TASI.SR", None),
+        "S&P 500 - مؤشر إس آند بي": ("^GSPC", None),
+        "NASDAQ - مؤشر ناسداك": ("^IXIC", None),
+        "أرامكو السعودية (2222)": ("2222.SR", None),
+        "مصرف الراجحي (1120)": ("1120.SR", None),
+        "Apple - آبل": ("AAPL", None),
+        "NVIDIA - إنفيديا": ("NVDA", None),
+        "SPY - صندوق S&P 500": ("SPY", None),
+        "QQQ - صندوق ناسداك": ("QQQ", None)
     },
     "العملات المشفرة": {
-        "PEPE - عملة بيبي": "PEPE24478-USD",
-        "Bitcoin - بيتكوين": "BTC-USD",
-        "Ethereum - إيثيريوم": "ETH-USD",
-        "Solana - سولانا": "SOL-USD",
-        "XRP - ريبل": "XRP-USD",
-        "Dogecoin - دوجكوين": "DOGE-USD"
+        "PEPE - عملة بيبي": ("PEPE24478-USD", "PEPEUSDT"),
+        "Bitcoin - بيتكوين": ("BTC-USD", "BTCUSDT"),
+        "Ethereum - إيثيريوم": ("ETH-USD", "ETHUSDT"),
+        "Solana - سولانا": ("SOL-USD", "SOLUSDT"),
+        "XRP - ريبل": ("XRP-USD", "XRPUSDT"),
+        "Dogecoin - دوجكوين": ("DOGE-USD", "DOGEUSDT")
     },
     "الأسهم": {
-        "أرامكو السعودية (2222)": "2222.SR",
-        "مصرف الراجحي (1120)": "1120.SR",
-        "STC - الاتصالات السعودية": "7010.SR",
-        "Apple - آبل": "AAPL",
-        "NVIDIA - إنفيديا": "NVDA",
-        "Tesla - تسلا": "TSLA",
-        "Microsoft - مايكروسوفت": "MSFT"
+        "أرامكو السعودية (2222)": ("2222.SR", None),
+        "مصرف الراجحي (1120)": ("1120.SR", None),
+        "STC - الاتصالات السعودية": ("7010.SR", None),
+        "Apple - آبل": ("AAPL", None),
+        "NVIDIA - إنفيديا": ("NVDA", None),
+        "Tesla - تسلا": ("TSLA", None),
+        "Microsoft - مايكروسوفت": ("MSFT", None)
     },
     "السلع": {
-        "Gold - الذهب": "GC=F",
-        "Silver - الفضة": "SI=F",
-        "Crude Oil - النفط الخام": "CL=F",
-        "Natural Gas - الغاز الطبيعي": "NG=F",
-        "Copper - النحاس": "HG=F"
+        "Gold - الذهب": ("GC=F", "PAXGUSDT"),
+        "Silver - الفضة": ("SI=F", None),
+        "Crude Oil - النفط الخام": ("CL=F", None),
+        "Natural Gas - الغاز الطبيعي": ("NG=F", None),
+        "Copper - النحاس": ("HG=F", None)
     },
     "الفوركس": {
-        "EUR/USD - يورو / دولار": "EURUSD=X",
-        "GBP/USD - باوند / دولار": "GBPUSD=X",
-        "USD/JPY - دولار / ين": "USDJPY=X",
-        "USD/SAR - دولار / ريال": "SAR=X",
-        "XAU/USD - الذهب مقابل الدولار": "GC=F"
+        "EUR/USD - يورو / دولار": ("EURUSD=X", "EURUSDT"),
+        "GBP/USD - باوند / دولار": ("GBPUSD=X", None),
+        "USD/JPY - دولار / ين": ("USDJPY=X", None),
+        "USD/SAR - دولار / ريال": ("SAR=X", None)
     },
     "المؤشرات": {
-        "TASI - مؤشر تاسي السعودي": "^TASI.SR",
-        "S&P 500 - مؤشر إس آند بي": "^GSPC",
-        "NASDAQ - مؤشر ناسداك": "^IXIC",
-        "Dow Jones - داو جونز": "^DJI"
+        "TASI - مؤشر تاسي السعودي": ("^TASI.SR", None),
+        "S&P 500 - مؤشر إس آند بي": ("^GSPC", None),
+        "NASDAQ - مؤشر ناسداك": ("^IXIC", None),
+        "Dow Jones - داو جونز": ("^DJI", None)
     },
     "صندوق الاستثمار المتداول": {
-        "SPY - صندوق SPDR S&P 500": "SPY",
-        "QQQ - صندوق Invesco QQQ": "QQQ",
-        "GLD - صندوق الذهب": "GLD",
-        "IWM - صندوق راسل 2000": "IWM"
+        "SPY - صندوق SPDR S&P 500": ("SPY", None),
+        "QQQ - صندوق Invesco QQQ": ("QQQ", None),
+        "GLD - صندوق الذهب": ("GLD", None),
+        "IWM - صندوق راسل 2000": ("IWM", None)
     }
 }
 
@@ -103,7 +93,7 @@ with col1:
 with col2:
     assets_dict = MARKETS[selected_category]
     selected_asset_name = st.selectbox("اختر الأصل", list(assets_dict.keys()))
-    symbol = assets_dict[selected_asset_name]
+    symbol, binance_sym = assets_dict[selected_asset_name]
 
 with col3:
     custom_symbol = st.text_input("أو ابحث برمز مخصص", placeholder="مثال: BTC-USD أو 2222.SR")
@@ -111,6 +101,9 @@ with col3:
         clean_sym = custom_symbol.strip().upper().replace("/", "-")
         if clean_sym == "PEPE-USD":
             clean_sym = "PEPE24478-USD"
+            binance_sym = "PEPEUSDT"
+        else:
+            binance_sym = None
         symbol = clean_sym
 
 with col4:
@@ -119,14 +112,14 @@ with col4:
 with col5:
     period = st.selectbox("المدة", ["1d", "5d", "1mo", "3mo", "1y"], index=1)
 
-# جلب البيانات الحية
-def get_live_data(ticker, p, tf):
+# جلب البيانات التاريخية الأولية
+def get_data(ticker, p, tf):
     df = yf.download(ticker, period=p, interval=tf, progress=False)
     if isinstance(df.columns, pd.MultiIndex):
         df.columns = df.columns.get_level_values(0)
     return df
 
-df = get_live_data(symbol, period, timeframe)
+df = get_data(symbol, period, timeframe)
 
 if not df.empty and len(df) > 25:
     # حساب المؤشرات الفنية
@@ -163,38 +156,38 @@ if not df.empty and len(df) > 25:
     if 40 < current_rsi < 70: bullish_points += 1
 
     if bullish_points >= 3:
-        st.markdown(f"<div class='signal-buy'>شراء (اتجاه صاعد) {bullish_points*25}% | السعر المباشر: {current_price:{price_fmt}}</div>", unsafe_allow_html=True)
+        st.markdown(f"<div class='signal-buy'>شراء (اتجاه صاعد) {bullish_points*25}% | السعر الافتتاحي للجلسة: {current_price:{price_fmt}}</div>", unsafe_allow_html=True)
     else:
-        st.markdown(f"<div class='signal-sell'>بيع / انتظار (اتجاه هابط) {(4-bullish_points)*25}% | السعر المباشر: {current_price:{price_fmt}}</div>", unsafe_allow_html=True)
+        st.markdown(f"<div class='signal-sell'>بيع / انتظار (اتجاه هابط) {(4-bullish_points)*25}% | السعر الافتتاحي للجلسة: {current_price:{price_fmt}}</div>", unsafe_allow_html=True)
 
-    # تجهيز بيانات الشموع لمحرك TradingView
-    candles_data = []
-    markers_data = []
+    # تجهيز البيانات بصيغة JSON للرسم البياني الحي
+    candles_list = []
+    markers_list = []
 
     for idx, row in df.iterrows():
         ts = int(idx.timestamp())
         sig = row['Signal']
         
         if sig != 0:
-            c_color = b_color = w_color = "#ffd600"
+            c_color = "#ffd600"
         elif row['Close'] >= row['Open']:
-            c_color = b_color = w_color = "#00c853"
+            c_color = "#00c853"
         else:
-            c_color = b_color = w_color = "#ff1744"
+            c_color = "#ff1744"
 
-        candles_data.append({
+        candles_list.append({
             "time": ts,
             "open": float(row['Open']),
             "high": float(row['High']),
             "low": float(row['Low']),
             "close": float(row['Close']),
             "color": c_color,
-            "borderColor": b_color,
-            "wickColor": w_color
+            "borderColor": c_color,
+            "wickColor": c_color
         })
 
         if sig == 1:
-            markers_data.append({
+            markers_list.append({
                 "time": ts,
                 "position": "belowBar",
                 "color": "#ffd600",
@@ -202,7 +195,7 @@ if not df.empty and len(df) > 25:
                 "text": "دخول"
             })
         elif sig == -1:
-            markers_data.append({
+            markers_list.append({
                 "time": ts,
                 "position": "aboveBar",
                 "color": "#ffd600",
@@ -210,66 +203,47 @@ if not df.empty and len(df) > 25:
                 "text": "خروج"
             })
 
-    # إعدادات الرسم البياني التفاعلي مع ضبط عرض الشموع الافتراضي ليكون مقرباً وواضحاً
-    chartOptions = {
-        "height": 580,
-        "layout": {
-            "background": {"type": "solid", "color": "#0e1117"},
-            "textColor": "#d1d4dc"
-        },
-        "grid": {
-            "vertLines": {"color": "#1f242d"},
-            "horzLines": {"color": "#1f242d"}
-        },
-        "crosshair": {
-            "mode": 0
-        },
-        "rightPriceScale": {
-            "visible": True,
-            "borderColor": "#2B2B43",
-            "autoScale": True
-        },
-        "timeScale": {
-            "visible": True,
-            "borderColor": "#2B2B43",
-            "timeVisible": True,
-            "secondsVisible": False,
-            "barSpacing": 12,  # يجعل الشموع مقربة وواضحة افتراضياً حتى بعد التحديث
-            "rightOffset": 5
-        },
-        "handleScroll": {
-            "mouseWheel": True,
-            "pressedMouseMove": True,
-            "horzTouchDrag": True,
-            "vertTouchDrag": True
-        },
-        "handleScale": {
-            "axisPressedMouseMove": True,
-            "mouseWheel": True,
-            "pinch": True
-        }
-    }
+    candles_json = json.dumps(candles_list)
+    markers_json = json.dumps(markers_list)
+    ws_symbol = binance_sym.lower() if binance_sym else ""
+    ws_interval = timeframe if timeframe in ["1m", "5m", "15m", "1h", "1d"] else "15m"
 
-    seriesCandlestickChart = [{
-        "type": "Candlestick",
-        "data": candles_data,
-        "markers": markers_data,
-        "options": {
-            "priceFormat": {
-                "type": "price",
-                "precision": precision,
-                "minMove": min_move
-            }
-        }
-    }]
-
-    # مفتاح ثابت للشارت يمنع إعادة بنائه بالكامل عند التحديث
-    renderLightweightCharts([
-        {
-            "chart": chartOptions,
-            "series": seriesCandlestickChart
-        }
-    ], key="main_trading_chart")
-
-else:
-    st.warning("لم تتوفر بيانات كافية لهذا الإطار الزمني. جرّب تغيير الإطار الزمني أو المدة.")
+    # مكون HTML/JS مدمج يرسم الشارت ويحدثه لحظياً بدون إعادة تحميل الصفحة أو فقدان الزوم
+    html_code = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <meta charset="utf-8">
+        <script src="https://unpkg.com"></script>
+        <style>
+            body {{ margin: 0; padding: 0; background-color: #0e1117; overflow: hidden; font-family: sans-serif; }}
+            #chart-container {{ width: 100%; height: 600px; position: relative; }}
+            #live-badge {{
+                position: absolute; top: 12px; left: 15px; z-index: 10;
+                background: rgba(22, 27, 34, 0.85); color: #ffd600;
+                padding: 6px 12px; border-radius: 5px; font-size: 13px;
+                border: 1px solid #30363d; direction: rtl;
+            }}
+        </style>
+    </head>
+    <body>
+        <div id="chart-container">
+            <div id="live-badge">متصل بالسوق المباشر 🟢 | السعر: <span id="live-price">{current_price:{price_fmt}}</span></div>
+        </div>
+        <script>
+            const container = document.getElementById('chart-container');
+            const chart = LightweightCharts.createChart(container, {{
+                width: container.clientWidth,
+                height: 600,
+                layout: {{
+                    background: {{ type: 'solid', color: '#0e1117' }},
+                    textColor: '#d1d4dc',
+                }},
+                grid: {{
+                    vertLines: {{ color: '#1f242d' }},
+                    horzLines: {{ color: '#1f242d' }},
+                }},
+                crosshair: {{ mode: 0 }},
+                rightPriceScale: {{
+                    visible: true,
+                    borderColor: '#2B2B43',
