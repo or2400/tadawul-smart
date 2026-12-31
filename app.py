@@ -2,12 +2,16 @@ import streamlit as st
 import yfinance as yf
 import pandas as pd
 import numpy as np
-import plotly.graph_objects as go
 from ta.momentum import RSIIndicator
 from ta.trend import MACD, EMAIndicator
+from streamlit_lightweight_charts import renderLightweightCharts
+from streamlit_autorefresh import st_autorefresh
 
 # إعدادات الصفحة
 st.set_page_config(page_title="المساعد الذكي للتداول والتحليل الفني", layout="wide")
+
+# تحديث تلقائي كل 30 ثانية لقراءة السوق بشكل مباشر
+st_autorefresh(interval=30000, key="market_live_refresh")
 
 st.markdown("""
 <style>
@@ -17,9 +21,9 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-st.markdown("<h2 style='text-align: right;'>المساعد الذكي للتداول والتحليل الفني</h2>", unsafe_allow_html=True)
+st.markdown("<h2 style='text-align: right;'>المساعد الذكي للتداول والتحليل الفني (مباشر 🔴)</h2>", unsafe_allow_html=True)
 
-# قاموس تصنيف الأسواق الشامل (مطابق للصورة)
+# قاموس تصنيف الأسواق الشامل
 MARKETS = {
     "الكل": {
         "PEPE - عملة بيبي": "PEPE24478-USD",
@@ -85,7 +89,7 @@ MARKETS = {
     }
 }
 
-# شريط التحكم العلوي (اكتشف الأسواق + اختيار الأصل + البحث اليدوي)
+# شريط التحكم العلوي
 col1, col2, col3, col4, col5 = st.columns([1.5, 2, 1.5, 1, 1])
 
 with col1:
@@ -99,27 +103,25 @@ with col2:
 with col3:
     custom_symbol = st.text_input("أو ابحث برمز مخصص", placeholder="مثال: BTC-USD أو 2222.SR")
     if custom_symbol.strip():
-        # تصحيح تلقائي للرموز إذا كتبها المستخدم بشرطة مائلة أو حروف صغيرة
         clean_sym = custom_symbol.strip().upper().replace("/", "-")
         if clean_sym == "PEPE-USD":
             clean_sym = "PEPE24478-USD"
         symbol = clean_sym
 
 with col4:
-    timeframe = st.selectbox("الإطار الزمني", ["15m", "1h", "1d"], index=1)
+    timeframe = st.selectbox("الإطار الزمني", ["1m", "5m", "15m", "1h", "1d"], index=2)
 
 with col5:
-    period = st.selectbox("المدة", ["5d", "1mo", "3mo", "1y"], index=1)
+    period = st.selectbox("المدة", ["1d", "5d", "1mo", "3mo", "1y"], index=1)
 
-# جلب البيانات
-@st.cache_data(ttl=60)
-def get_data(ticker, p, tf):
+# جلب البيانات الحية بدون تخزين مؤقت طويل لضمان القراءة المباشرة
+def get_live_data(ticker, p, tf):
     df = yf.download(ticker, period=p, interval=tf, progress=False)
     if isinstance(df.columns, pd.MultiIndex):
         df.columns = df.columns.get_level_values(0)
     return df
 
-df = get_data(symbol, period, timeframe)
+df = get_live_data(symbol, period, timeframe)
 
 if not df.empty and len(df) > 25:
     # حساب المؤشرات الفنية
@@ -143,7 +145,11 @@ if not df.empty and len(df) > 25:
     last_row = df.iloc[-1]
     current_price = float(last_row['Close'])
     current_rsi = float(last_row['RSI'])
-    price_fmt = ".8f" if current_price < 0.01 else (".4f" if current_price < 1 else ".2f")
+    
+    # تحديد دقة الفواصل العشرية حسب سعر الأصل
+    precision = 8 if current_price < 0.01 else (4 if current_price < 1 else 2)
+    min_move = 10 ** (-precision)
+    price_fmt = f".{precision}f"
 
     # تقييم الاتجاه العام
     bullish_points = 0
@@ -153,90 +159,123 @@ if not df.empty and len(df) > 25:
     if 40 < current_rsi < 70: bullish_points += 1
 
     if bullish_points >= 3:
-        st.markdown(f"<div class='signal-buy'>شراء (اتجاه صاعد) {bullish_points*25}% | السعر: {current_price:{price_fmt}}</div>", unsafe_allow_html=True)
+        st.markdown(f"<div class='signal-buy'>شراء (اتجاه صاعد) {bullish_points*25}% | السعر المباشر: {current_price:{price_fmt}}</div>", unsafe_allow_html=True)
         stop_loss = current_price * 0.98
         tp1 = current_price * 1.02
         tp2 = current_price * 1.04
     else:
-        st.markdown(f"<div class='signal-sell'>بيع / انتظار (اتجاه هابط) {(4-bullish_points)*25}% | السعر: {current_price:{price_fmt}}</div>", unsafe_allow_html=True)
+        st.markdown(f"<div class='signal-sell'>بيع / انتظار (اتجاه هابط) {(4-bullish_points)*25}% | السعر المباشر: {current_price:{price_fmt}}</div>", unsafe_allow_html=True)
         stop_loss = current_price * 1.02
         tp1 = current_price * 0.98
         tp2 = current_price * 0.96
 
-    # فصل الشموع العادية (أخضر/أحمر) عن شموع الدخول والخروج (أصفر)
-    normal_df = df[df['Signal'] == 0]
-    signal_df = df[df['Signal'] != 0]
+    # تجهيز بيانات الشموع لمحرك TradingView التفاعلي
+    candles_data = []
+    markers_data = []
 
-    fig = go.Figure()
+    for idx, row in df.iterrows():
+        ts = int(idx.timestamp())
+        sig = row['Signal']
+        
+        # تحديد لون الشمعة: أخضر للصعود، أحمر للهبوط، وأصفر لنقاط الدخول والخروج
+        if sig != 0:
+            c_color = "#ffd600"
+            b_color = "#ffd600"
+            w_color = "#ffd600"
+        elif row['Close'] >= row['Open']:
+            c_color = "#00c853"
+            b_color = "#00c853"
+            w_color = "#00c853"
+        else:
+            c_color = "#ff1744"
+            b_color = "#ff1744"
+            w_color = "#ff1744"
 
-    # الشموع الخضراء والحمراء
-    fig.add_trace(go.Candlestick(
-        x=normal_df.index, open=normal_df['Open'], high=normal_df['High'],
-        low=normal_df['Low'], close=normal_df['Close'],
-        increasing_line_color='#00c853', decreasing_line_color='#ff1744',
-        name='حركة السعر'
-    ))
+        candles_data.append({
+            "time": ts,
+            "open": float(row['Open']),
+            "high": float(row['High']),
+            "low": float(row['Low']),
+            "close": float(row['Close']),
+            "color": c_color,
+            "borderColor": b_color,
+            "wickColor": w_color
+        })
 
-    # الشموع الصفراء (نقاط الدخول والخروج)
-    fig.add_trace(go.Candlestick(
-        x=signal_df.index, open=signal_df['Open'], high=signal_df['High'],
-        low=signal_df['Low'], close=signal_df['Close'],
-        increasing_line_color='#ffd600', decreasing_line_color='#ffd600',
-        increasing_fillcolor='#ffd600', decreasing_fillcolor='#ffd600',
-        name='نقطة دخول / خروج (أصفر)'
-    ))
+        # إضافة علامات نصية صفراء للدخول والخروج
+        if sig == 1:
+            markers_data.append({
+                "time": ts,
+                "position": "belowBar",
+                "color": "#ffd600",
+                "shape": "arrowUp",
+                "text": "دخول"
+            })
+        elif sig == -1:
+            markers_data.append({
+                "time": ts,
+                "position": "aboveBar",
+                "color": "#ffd600",
+                "shape": "arrowDown",
+                "text": "خروج"
+            })
 
-    # علامات الدخول والخروج
-    buy_signals = df[df['Signal'] == 1]
-    sell_signals = df[df['Signal'] == -1]
+    # إعدادات الرسم البياني التفاعلي (يدعم الإصبعين وتحريك المحاور)
+    chartOptions = {
+        "height": 500,
+        "layout": {
+            "background": {"type": "solid", "color": "#0e1117"},
+            "textColor": "#d1d4dc"
+        },
+        "grid": {
+            "vertLines": {"color": "#1f242d"},
+            "horzLines": {"color": "#1f242d"}
+        },
+        "crosshair": {
+            "mode": 0  # مؤشر حر يتبع لمس الإصبع ويعرض السعر والوقت بدقة
+        },
+        "rightPriceScale": {
+            "visible": True,
+            "borderColor": "#2B2B43",
+            "scaleMargins": {"top": 0.1, "bottom": 0.1}
+        },
+        "timeScale": {
+            "visible": True,
+            "borderColor": "#2B2B43",
+            "timeVisible": True,
+            "secondsVisible": False
+        },
+        "handleScroll": {
+            "mouseWheel": True,
+            "pressedMouseMove": True,
+            "horzTouchDrag": True,
+            "vertTouchDrag": True
+        },
+        "handleScale": {
+            "axisPressedMouseMove": True,
+            "mouseWheel": True,
+            "pinch": True  # تفعيل التكبير والتصغير بالإصبعين على الآيباد والجوال
+        }
+    }
 
-    fig.add_trace(go.Scatter(
-        x=buy_signals.index, y=buy_signals['Low'] * 0.996,
-        mode='markers+text', marker=dict(symbol='triangle-up', size=11, color='#ffd600'),
-        text=['دخول'] * len(buy_signals), textposition='bottom center',
-        textfont=dict(color='#ffd600', size=11), name='إشارة دخول'
-    ))
+    seriesCandlestickChart = [{
+        "type": "Candlestick",
+        "data": candles_data,
+        "markers": markers_data,
+        "options": {
+            "priceFormat": {
+                "type": "price",
+                "precision": precision,
+                "minMove": min_move
+            }
+        }
+    }]
 
-    fig.add_trace(go.Scatter(
-        x=sell_signals.index, y=sell_signals['High'] * 1.004,
-        mode='markers+text', marker=dict(symbol='triangle-down', size=11, color='#ffd600'),
-        text=['خروج'] * len(sell_signals), textposition='top center',
-        textfont=dict(color='#ffd600', size=11), name='إشارة خروج'
-    ))
+    # عرض الرسم البياني التفاعلي
+    renderLightweightCharts([
+        {
+            "chart": chartOptions,
+            "series": seriesCandlestickChart
+        }
+    ], key=f"tv_chart_{symbol}_{timeframe}")
 
-    fig.update_layout(
-        template='plotly_dark',
-        paper_bgcolor='#0e1117',
-        plot_bgcolor='#0e1117',
-        height=520,
-        xaxis_rangeslider_visible=False,
-        dragmode='zoom',
-        yaxis=dict(side='right', showgrid=True, gridcolor='#1f242d', tickformat=price_fmt),
-        xaxis=dict(showgrid=True, gridcolor='#1f242d', title="المدة الزمنية"),
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
-    )
-
-    st.plotly_chart(fig, use_container_width=True, config={'scrollZoom': True, 'displayModeBar': True})
-
-    # شريط المؤشرات والأهداف
-    st.markdown("---")
-    m1, m2, m3, m4 = st.columns(4)
-    m1.metric("الهدف 1 🎯", f"{tp1:{price_fmt}}")
-    m2.metric("الهدف 2 🎯", f"{tp2:{price_fmt}}")
-    m3.metric("وقف الخسارة 🛑", f"{stop_loss:{price_fmt}}")
-    m4.metric("مؤشر RSI 📊", f"{current_rsi:.2f}")
-
-    # حاسبة حماية رأس المال
-    st.markdown("<h4 style='color: #ffd600;'>حاسبة حماية رأس المال (مخاطرة 2% كحد أقصى)</h4>", unsafe_allow_html=True)
-    c1, c2, c3 = st.columns(3)
-    with c1:
-        capital = st.number_input("رأس المال الكلي ($)", min_value=10.0, value=10000.0, step=100.0)
-    with c2:
-        risk_percent = st.number_input("نسبة المخاطرة (%)", min_value=0.5, max_value=10.0, value=2.0, step=0.5)
-    with c3:
-        risk_amount = capital * (risk_percent / 100)
-        price_diff = abs(current_price - stop_loss)
-        safe_quantity = risk_amount / price_diff if price_diff > 0 else 0
-        st.info(f"**الكمية الآمنة:** {safe_quantity:,.2f} وحدة\n\n**مبلغ المخاطرة:** ${risk_amount:,.2f}")
-else:
-    st.warning("لم تتوفر بيانات كافية لهذا الإطار الزمني. جرّب تغيير الإطار الزمني إلى 1h أو 1d.")
