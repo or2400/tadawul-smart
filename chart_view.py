@@ -4,9 +4,12 @@ def build_chart_html(candles_list, markers_list, current_price_str, precision, m
     candles_json = json.dumps(candles_list)
     markers_json = json.dumps(markers_list)
     
+    lib_src = "https://" + "https://unpkg.com"
+    ws_url = "wss://" + "https://binance.com"
+    
     lines = [
         '<!DOCTYPE html><html><head><meta charset="utf-8">',
-        '<script src="https://unpkg.com"></script>',
+        f'<script src="{lib_src}"></script>',
         '<style>body{margin:0;padding:0;background:#0e1117;overflow:hidden;font-family:sans-serif;}',
         '#chart{width:100%;height:600px;position:relative;}',
         '#badge{position:absolute;top:12px;left:15px;z-index:10;background:rgba(22,27,34,0.85);color:#ffd600;padding:6px 12px;border-radius:5px;font-size:13px;border:1px solid #30363d;direction:rtl;}</style>',
@@ -32,7 +35,7 @@ def build_chart_html(candles_list, markers_list, current_price_str, precision, m
         'if (data.length > 60) { chart.timeScale().setVisibleLogicalRange({ from: data.length - 60, to: data.length + 5 }); }',
         f'const sym = "{ws_symbol}"; const tf = "{ws_interval}";',
         'if (sym !== "") {',
-        '  const ws = new WebSocket("wss://https://binance.com" + sym + "@kline_" + tf);',
+        f'  const ws = new WebSocket("{ws_url}" + sym + "@kline_" + tf);',
         '  ws.onmessage = function(e) {',
         '    const k = JSON.parse(e.data).k;',
         '    const c = parseFloat(k.c), o = parseFloat(k.o), h = parseFloat(k.h), l = parseFloat(k.l);',
