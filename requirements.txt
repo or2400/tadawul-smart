@@ -1,17 +1,5 @@
 streamlit
 yfinance
 pandas
-plotly
-streamlit
-yfinance
-pandas
-numpy
-plotly
-ta
-streamlit
-yfinance
-pandas
 numpy
 ta
-streamlit-lightweight-charts
-streamlit-autorefresh
