@@ -1,10 +1,57 @@
+import json
+
+def build_chart_html(candles_list, markers_list, current_price_str, precision, min_move, ws_symbol, ws_interval):
+    candles_json = json.dumps(candles_list)
+    markers_json = json.dumps(markers_list)
+    
+    lines = [
+        '<!DOCTYPE html><html><head><meta charset="utf-8">',
+        '<script src="https://unpkg.com"></script>',
+        '<style>body{margin:0;padding:0;background:#0e1117;overflow:hidden;font-family:sans-serif;}',
+        '#chart{width:100%;height:600px;position:relative;}',
+        '#badge{position:absolute;top:12px;left:15px;z-index:10;background:rgba(22,27,34,0.85);color:#ffd600;padding:6px 12px;border-radius:5px;font-size:13px;border:1px solid #30363d;direction:rtl;}</style>',
+        '</head><body>',
+        f'<div id="chart"><div id="badge">متصل بالسوق المباشر | السعر: <span id="lp">{current_price_str}</span></div></div>',
+        '<script>',
+        'const el = document.getElementById("chart");',
+        'const chart = LightweightCharts.createChart(el, {',
+        '  width: el.clientWidth, height: 600,',
+        '  layout: { background: { type: "solid", color: "#0e1117" }, textColor: "#d1d4dc" },',
+        '  grid: { vertLines: { color: "#1f242d" }, horzLines: { color: "#1f242d" } },',
+        '  crosshair: { mode: 0 },',
+        '  rightPriceScale: { visible: true, borderColor: "#2B2B43", autoScale: true },',
+        '  timeScale: { visible: true, borderColor: "#2B2B43", timeVisible: true, secondsVisible: false, rightOffset: 6 },',
+        '  handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true },',
+        '  handleScale: { axisPressedMouseMove: true, mouseWheel: true, pinch: true }',
+        '});',
+        f'const series = chart.addCandlestickSeries({{ priceFormat: {{ type: "price", precision: {precision}, minMove: {min_move} }} }});',
+        f'const data = {candles_json};',
+        f'const markers = {markers_json};',
+        'series.setData(data);',
+        'series.setMarkers(markers);',
+        'if (data.length > 60) { chart.timeScale().setVisibleLogicalRange({ from: data.length - 60, to: data.length + 5 }); }',
+        f'const sym = "{ws_symbol}"; const tf = "{ws_interval}";',
+        'if (sym !== "") {',
+        '  const ws = new WebSocket("wss://https://binance.com" + sym + "@kline_" + tf);',
+        '  ws.onmessage = function(e) {',
+        '    const k = JSON.parse(e.data).k;',
+        '    const c = parseFloat(k.c), o = parseFloat(k.o), h = parseFloat(k.h), l = parseFloat(k.l);',
+        '    const col = c >= o ? "#00c853" : "#ff1744";',
+        '    series.update({ time: Math.floor(k.t / 1000), open: o, high: h, low: l, close: c, color: col, borderColor: col, wickColor: col });',
+        f'    document.getElementById("lp").innerText = c.toFixed({precision});',
+        '  };',
+        '}',
+        'window.addEventListener("resize", () => { chart.applyOptions({ width: el.clientWidth }); });',
+        '</script></body></html>'
+    ]
+    return "\n".join(lines)
 import streamlit as st
 import yfinance as yf
 import pandas as pd
-import json
 from ta.momentum import RSIIndicator
 from ta.trend import MACD, EMAIndicator
 import streamlit.components.v1 as components
+from chart_view import build_chart_html
 
 st.set_page_config(page_title="المساعد الذكي للتداول والتحليل الفني", layout="wide")
 
@@ -195,58 +242,19 @@ if not df.empty and len(df) > 25:
                 "text": "خروج"
             })
 
-    candles_json = json.dumps(candles_list)
-    markers_json = json.dumps(markers_list)
     ws_symbol = binance_sym.lower() if binance_sym else ""
     ws_interval = timeframe if timeframe in ["1m", "5m", "15m", "1h", "1d"] else "15m"
-    lib_url = "https://unpkg.com"
-    ws_base = "wss://https://binance.com"
+    
+    chart_html = build_chart_html(
+        candles_list,
+        markers_list,
+        f"{current_price:{price_fmt}}",
+        precision,
+        min_move,
+        ws_symbol,
+        ws_interval
+    )
 
-    html_template = """
-    <!DOCTYPE html>
-    <html>
-    <head>
-        <meta charset="utf-8">
-        <script src="__LIB_URL__"></script>
-        <style>
-            body { margin: 0; padding: 0; background-color: #0e1117; overflow: hidden; font-family: sans-serif; }
-            #chart-container { width: 100%; height: 600px; position: relative; }
-            #live-badge {
-                position: absolute; top: 12px; left: 15px; z-index: 10;
-                background: rgba(22, 27, 34, 0.85); color: #ffd600;
-                padding: 6px 12px; border-radius: 5px; font-size: 13px;
-                border: 1px solid #30363d; direction: rtl;
-            }
-        </style>
-    </head>
-    <body>
-        <div id="chart-container">
-            <div id="live-badge">متصل بالسوق المباشر | السعر: <span id="live-price">__INIT_PRICE__</span></div>
-        </div>
-        <script>
-            const container = document.getElementById('chart-container');
-            const chart = LightweightCharts.createChart(container, {
-                width: container.clientWidth,
-                height: 600,
-                layout: {
-                    background: { type: 'solid', color: '#0e1117' },
-                    textColor: '#d1d4dc',
-                },
-                grid: {
-                    vertLines: { color: '#1f242d' },
-                    horzLines: { color: '#1f242d' },
-                },
-                crosshair: { mode: 0 },
-                rightPriceScale: {
-                    visible: true,
-                    borderColor: '#2B2B43',
-                    autoScale: true,
-                },
-                timeScale: {
-                    visible: true,
-                    borderColor: '#2B2B43',
-                    timeVisible: true,
-                    secondsVisible: false,
-                    rightOffset: 6,
-                },
-                handleScroll: {
+    components.html(chart_html, height=610)
+else:
+    st.warning("لم تتوفر بيانات كافية لهذا الإطار الزمني. جرّب تغيير الإطار الزمني أو المدة.")
