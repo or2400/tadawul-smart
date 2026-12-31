@@ -6,7 +6,6 @@ from ta.momentum import RSIIndicator
 from ta.trend import MACD, EMAIndicator
 import streamlit.components.v1 as components
 
-# إعدادات الصفحة
 st.set_page_config(page_title="المساعد الذكي للتداول والتحليل الفني", layout="wide")
 
 st.markdown("""
@@ -17,9 +16,8 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-st.markdown("<h2 style='text-align: right;'>المساعد الذكي للتداول والتحليل الفني (مباشر 🔴)</h2>", unsafe_allow_html=True)
+st.markdown("<h2 style='text-align: right;'>المساعد الذكي للتداول والتحليل الفني (مباشر)</h2>", unsafe_allow_html=True)
 
-# قاموس تصنيف الأسواق الشامل
 MARKETS = {
     "الكل": {
         "PEPE - عملة بيبي": ("PEPE24478-USD", "PEPEUSDT"),
@@ -84,7 +82,6 @@ MARKETS = {
     }
 }
 
-# شريط التحكم العلوي
 col1, col2, col3, col4, col5 = st.columns([1.5, 2, 1.5, 1, 1])
 
 with col1:
@@ -112,7 +109,6 @@ with col4:
 with col5:
     period = st.selectbox("المدة", ["1d", "5d", "1mo", "3mo", "1y"], index=1)
 
-# جلب البيانات التاريخية الأولية
 def get_data(ticker, p, tf):
     df = yf.download(ticker, period=p, interval=tf, progress=False)
     if isinstance(df.columns, pd.MultiIndex):
@@ -122,7 +118,6 @@ def get_data(ticker, p, tf):
 df = get_data(symbol, period, timeframe)
 
 if not df.empty and len(df) > 25:
-    # حساب المؤشرات الفنية
     df['RSI'] = RSIIndicator(close=df['Close'], window=14).rsi()
     macd = MACD(close=df['Close'])
     df['MACD'] = macd.macd()
@@ -130,7 +125,6 @@ if not df.empty and len(df) > 25:
     df['EMA_20'] = EMAIndicator(close=df['Close'], window=20).ema_indicator()
     df['EMA_50'] = EMAIndicator(close=df['Close'], window=50).ema_indicator()
 
-    # منطق الذكاء الاصطناعي لتحديد نقاط الدخول والخروج (اللون الأصفر)
     df['Signal'] = 0
     for i in range(1, len(df)):
         if (df['EMA_20'].iloc[i] > df['EMA_50'].iloc[i] and df['RSI'].iloc[i] < 68 and df['MACD'].iloc[i] > df['MACD_Signal'].iloc[i]) and \
@@ -148,7 +142,6 @@ if not df.empty and len(df) > 25:
     min_move = 10 ** (-precision)
     price_fmt = f".{precision}f"
 
-    # تقييم الاتجاه العام
     bullish_points = 0
     if current_price > last_row['EMA_20']: bullish_points += 1
     if last_row['EMA_20'] > last_row['EMA_50']: bullish_points += 1
@@ -160,7 +153,6 @@ if not df.empty and len(df) > 25:
     else:
         st.markdown(f"<div class='signal-sell'>بيع / انتظار (اتجاه هابط) {(4-bullish_points)*25}% | السعر الافتتاحي للجلسة: {current_price:{price_fmt}}</div>", unsafe_allow_html=True)
 
-    # تجهيز البيانات بصيغة JSON للرسم البياني الحي
     candles_list = []
     markers_list = []
 
@@ -207,43 +199,54 @@ if not df.empty and len(df) > 25:
     markers_json = json.dumps(markers_list)
     ws_symbol = binance_sym.lower() if binance_sym else ""
     ws_interval = timeframe if timeframe in ["1m", "5m", "15m", "1h", "1d"] else "15m"
+    lib_url = "https://unpkg.com"
+    ws_base = "wss://https://binance.com"
 
-    # مكون HTML/JS مدمج يرسم الشارت ويحدثه لحظياً بدون إعادة تحميل الصفحة أو فقدان الزوم
-    html_code = f"""
+    html_template = """
     <!DOCTYPE html>
     <html>
     <head>
         <meta charset="utf-8">
-        <script src="https://unpkg.com"></script>
+        <script src="__LIB_URL__"></script>
         <style>
-            body {{ margin: 0; padding: 0; background-color: #0e1117; overflow: hidden; font-family: sans-serif; }}
-            #chart-container {{ width: 100%; height: 600px; position: relative; }}
-            #live-badge {{
+            body { margin: 0; padding: 0; background-color: #0e1117; overflow: hidden; font-family: sans-serif; }
+            #chart-container { width: 100%; height: 600px; position: relative; }
+            #live-badge {
                 position: absolute; top: 12px; left: 15px; z-index: 10;
                 background: rgba(22, 27, 34, 0.85); color: #ffd600;
                 padding: 6px 12px; border-radius: 5px; font-size: 13px;
                 border: 1px solid #30363d; direction: rtl;
-            }}
+            }
         </style>
     </head>
     <body>
         <div id="chart-container">
-            <div id="live-badge">متصل بالسوق المباشر 🟢 | السعر: <span id="live-price">{current_price:{price_fmt}}</span></div>
+            <div id="live-badge">متصل بالسوق المباشر | السعر: <span id="live-price">__INIT_PRICE__</span></div>
         </div>
         <script>
             const container = document.getElementById('chart-container');
-            const chart = LightweightCharts.createChart(container, {{
+            const chart = LightweightCharts.createChart(container, {
                 width: container.clientWidth,
                 height: 600,
-                layout: {{
-                    background: {{ type: 'solid', color: '#0e1117' }},
+                layout: {
+                    background: { type: 'solid', color: '#0e1117' },
                     textColor: '#d1d4dc',
-                }},
-                grid: {{
-                    vertLines: {{ color: '#1f242d' }},
-                    horzLines: {{ color: '#1f242d' }},
-                }},
-                crosshair: {{ mode: 0 }},
-                rightPriceScale: {{
+                },
+                grid: {
+                    vertLines: { color: '#1f242d' },
+                    horzLines: { color: '#1f242d' },
+                },
+                crosshair: { mode: 0 },
+                rightPriceScale: {
                     visible: true,
                     borderColor: '#2B2B43',
+                    autoScale: true,
+                },
+                timeScale: {
+                    visible: true,
+                    borderColor: '#2B2B43',
+                    timeVisible: true,
+                    secondsVisible: false,
+                    rightOffset: 6,
+                },
+                handleScroll: {
