@@ -2,3 +2,9 @@ streamlit
 yfinance
 pandas
 plotly
+streamlit
+yfinance
+pandas
+numpy
+plotly
+ta
