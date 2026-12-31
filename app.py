@@ -10,9 +10,6 @@ from streamlit_autorefresh import st_autorefresh
 # إعدادات الصفحة
 st.set_page_config(page_title="المساعد الذكي للتداول والتحليل الفني", layout="wide")
 
-# تحديث تلقائي كل 30 ثانية لقراءة السوق بشكل مباشر
-st_autorefresh(interval=30000, key="market_live_refresh")
-
 st.markdown("""
 <style>
     .stApp { background-color: #0e1117; color: #ffffff; direction: rtl; text-align: right; }
@@ -21,7 +18,15 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-st.markdown("<h2 style='text-align: right;'>المساعد الذكي للتداول والتحليل الفني (مباشر 🔴)</h2>", unsafe_allow_html=True)
+# العنوان مع زر التحكم بالتحديث المباشر لتثبيت الزوم عند الحاجة
+head_col1, head_col2 = st.columns([4, 1])
+with head_col1:
+    st.markdown("<h2 style='text-align: right;'>المساعد الذكي للتداول والتحليل الفني</h2>", unsafe_allow_html=True)
+with head_col2:
+    live_mode = st.toggle("تحديث مباشر 🔴", value=True, help="أوقفه لتثبيت التكبير (Zoom) أثناء التحليل اليدوي")
+
+if live_mode:
+    st_autorefresh(interval=30000, key="market_live_refresh")
 
 # قاموس تصنيف الأسواق الشامل
 MARKETS = {
@@ -114,7 +119,7 @@ with col4:
 with col5:
     period = st.selectbox("المدة", ["1d", "5d", "1mo", "3mo", "1y"], index=1)
 
-# جلب البيانات الحية بدون تخزين مؤقت طويل لضمان القراءة المباشرة
+# جلب البيانات الحية
 def get_live_data(ticker, p, tf):
     df = yf.download(ticker, period=p, interval=tf, progress=False)
     if isinstance(df.columns, pd.MultiIndex):
@@ -146,7 +151,6 @@ if not df.empty and len(df) > 25:
     current_price = float(last_row['Close'])
     current_rsi = float(last_row['RSI'])
     
-    # تحديد دقة الفواصل العشرية حسب سعر الأصل
     precision = 8 if current_price < 0.01 else (4 if current_price < 1 else 2)
     min_move = 10 ** (-precision)
     price_fmt = f".{precision}f"
@@ -160,16 +164,10 @@ if not df.empty and len(df) > 25:
 
     if bullish_points >= 3:
         st.markdown(f"<div class='signal-buy'>شراء (اتجاه صاعد) {bullish_points*25}% | السعر المباشر: {current_price:{price_fmt}}</div>", unsafe_allow_html=True)
-        stop_loss = current_price * 0.98
-        tp1 = current_price * 1.02
-        tp2 = current_price * 1.04
     else:
         st.markdown(f"<div class='signal-sell'>بيع / انتظار (اتجاه هابط) {(4-bullish_points)*25}% | السعر المباشر: {current_price:{price_fmt}}</div>", unsafe_allow_html=True)
-        stop_loss = current_price * 1.02
-        tp1 = current_price * 0.98
-        tp2 = current_price * 0.96
 
-    # تجهيز بيانات الشموع لمحرك TradingView التفاعلي
+    # تجهيز بيانات الشموع لمحرك TradingView
     candles_data = []
     markers_data = []
 
@@ -177,19 +175,12 @@ if not df.empty and len(df) > 25:
         ts = int(idx.timestamp())
         sig = row['Signal']
         
-        # تحديد لون الشمعة: أخضر للصعود، أحمر للهبوط، وأصفر لنقاط الدخول والخروج
         if sig != 0:
-            c_color = "#ffd600"
-            b_color = "#ffd600"
-            w_color = "#ffd600"
+            c_color = b_color = w_color = "#ffd600"
         elif row['Close'] >= row['Open']:
-            c_color = "#00c853"
-            b_color = "#00c853"
-            w_color = "#00c853"
+            c_color = b_color = w_color = "#00c853"
         else:
-            c_color = "#ff1744"
-            b_color = "#ff1744"
-            w_color = "#ff1744"
+            c_color = b_color = w_color = "#ff1744"
 
         candles_data.append({
             "time": ts,
@@ -202,7 +193,6 @@ if not df.empty and len(df) > 25:
             "wickColor": w_color
         })
 
-        # إضافة علامات نصية صفراء للدخول والخروج
         if sig == 1:
             markers_data.append({
                 "time": ts,
@@ -220,9 +210,9 @@ if not df.empty and len(df) > 25:
                 "text": "خروج"
             })
 
-    # إعدادات الرسم البياني التفاعلي (يدعم الإصبعين وتحريك المحاور)
+    # إعدادات الرسم البياني التفاعلي مع ضبط عرض الشموع الافتراضي ليكون مقرباً وواضحاً
     chartOptions = {
-        "height": 500,
+        "height": 580,
         "layout": {
             "background": {"type": "solid", "color": "#0e1117"},
             "textColor": "#d1d4dc"
@@ -232,18 +222,20 @@ if not df.empty and len(df) > 25:
             "horzLines": {"color": "#1f242d"}
         },
         "crosshair": {
-            "mode": 0  # مؤشر حر يتبع لمس الإصبع ويعرض السعر والوقت بدقة
+            "mode": 0
         },
         "rightPriceScale": {
             "visible": True,
             "borderColor": "#2B2B43",
-            "scaleMargins": {"top": 0.1, "bottom": 0.1}
+            "autoScale": True
         },
         "timeScale": {
             "visible": True,
             "borderColor": "#2B2B43",
             "timeVisible": True,
-            "secondsVisible": False
+            "secondsVisible": False,
+            "barSpacing": 12,  # يجعل الشموع مقربة وواضحة افتراضياً حتى بعد التحديث
+            "rightOffset": 5
         },
         "handleScroll": {
             "mouseWheel": True,
@@ -254,7 +246,7 @@ if not df.empty and len(df) > 25:
         "handleScale": {
             "axisPressedMouseMove": True,
             "mouseWheel": True,
-            "pinch": True  # تفعيل التكبير والتصغير بالإصبعين على الآيباد والجوال
+            "pinch": True
         }
     }
 
@@ -271,11 +263,13 @@ if not df.empty and len(df) > 25:
         }
     }]
 
-    # عرض الرسم البياني التفاعلي
+    # مفتاح ثابت للشارت يمنع إعادة بنائه بالكامل عند التحديث
     renderLightweightCharts([
         {
             "chart": chartOptions,
             "series": seriesCandlestickChart
         }
-    ], key=f"tv_chart_{symbol}_{timeframe}")
+    ], key="main_trading_chart")
 
+else:
+    st.warning("لم تتوفر بيانات كافية لهذا الإطار الزمني. جرّب تغيير الإطار الزمني أو المدة.")
